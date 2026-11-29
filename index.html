@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VectorBatch Studio — VTracer WASM Engine</title>
+  <title>VectorBatch Studio — VTracer WASM Ultra Smooth</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/imagetracerjs@1.2.6/imagetracer_v1.2.6.min.js"></script>
@@ -51,9 +51,9 @@
       <div>
         <div class="flex items-center gap-2">
           <span class="font-bold tracking-wide text-purple-400">VECTORBATCH VTRACER</span>
-          <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800">WASM READY • TANPA SERVER</span>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800">ULTRA SMOOTH • TANPA SERVER</span>
         </div>
-        <div class="text-xs text-slate-400">Smooth Spline Vectorizer • SVG + EPS 16 MP • Tanpa Server</div>
+        <div class="text-xs text-slate-400">2×/3× Upscale Spline Engine • SVG + EPS Presisi • 16 MP</div>
       </div>
     </div>
 
@@ -100,11 +100,22 @@
           <div>
             <label for="presetSelect" class="block text-xs text-slate-400 mb-1">Preset Vektor</label>
             <select id="presetSelect" class="w-full bg-slate-950 border border-slate-700 focus:border-purple-500 focus:outline-none rounded-lg px-3 py-2 text-sm text-slate-100">
-              <option value="poster" selected>Ilustrasi / Logo (Bersih)</option>
+              <option value="poster" selected>Ilustrasi / Logo (Halus)</option>
               <option value="photo">Foto / Detail Tinggi</option>
               <option value="bw">Hitam-Putih / Line Art</option>
             </select>
           </div>
+          <div>
+            <label for="upscaleSelect" class="block text-xs text-slate-400 mb-1">Kehalusan Tracing</label>
+            <select id="upscaleSelect" class="w-full bg-slate-950 border border-slate-700 focus:border-purple-500 focus:outline-none rounded-lg px-3 py-2 text-sm text-slate-100">
+              <option value="1">1× (Cepat)</option>
+              <option value="2" selected>2× Upscale (Halus)</option>
+              <option value="3">3× Upscale (Ultra Halus)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
           <div>
             <label for="boardSelect" class="block text-xs text-slate-400 mb-1">Papan Hasil</label>
             <select id="boardSelect" class="w-full bg-slate-950 border border-slate-700 focus:border-purple-500 focus:outline-none rounded-lg px-3 py-2 text-sm text-slate-100">
@@ -113,9 +124,6 @@
               <option value="orig">Ukuran Asli</option>
             </select>
           </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
           <div>
             <label for="formatSelect" class="block text-xs text-slate-400 mb-1">Format Output</label>
             <select id="formatSelect" class="w-full bg-slate-950 border border-slate-700 focus:border-purple-500 focus:outline-none rounded-lg px-3 py-2 text-sm text-slate-100">
@@ -124,6 +132,9 @@
               <option value="eps">EPS Saja</option>
             </select>
           </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
           <div>
             <label for="hierSelect" class="block text-xs text-slate-400 mb-1">Layering (VTracer)</label>
             <select id="hierSelect" class="w-full bg-slate-950 border border-slate-700 focus:border-purple-500 focus:outline-none rounded-lg px-3 py-2 text-sm text-slate-100">
@@ -131,15 +142,7 @@
               <option value="cutout">Cutout (Terpisah)</option>
             </select>
           </div>
-        </div>
-
-        <!-- Pre-processing Toggles -->
-        <div class="grid grid-cols-2 gap-2 pt-1">
-          <label class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 cursor-pointer" title="Aktifkan hanya jika PNG transparan memiliki pinggiran halo abu-abu">
-            <input id="alphaCleanCheck" type="checkbox" class="accent-purple-500 w-4 h-4 rounded" />
-            <span class="text-xs text-slate-300 select-none">Bersihkan Tepi PNG</span>
-          </label>
-          <label class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 cursor-pointer" title="Hapus bidang warna putih murni (#FFFFFF)">
+          <label class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 cursor-pointer self-end h-[38px]" title="Hapus bidang warna putih murni (#FFFFFF)">
             <input id="removeBgCheck" type="checkbox" class="accent-purple-500 w-4 h-4 rounded" />
             <span class="text-xs text-slate-300 select-none">Hapus BG Putih</span>
           </label>
@@ -152,26 +155,31 @@
             <div>
               <div class="flex justify-between text-xs text-slate-400 mb-1">
                 <span>Filter Speckle (Buang Bintik)</span>
-                <span id="speckleLabel" class="text-purple-300 font-medium">4 px</span>
+                <span id="speckleLabel" class="text-purple-300 font-medium">5 px</span>
               </div>
-              <input id="speckleSlider" type="range" min="0" max="16" step="1" value="4" class="w-full accent-purple-500 cursor-pointer" />
+              <input id="speckleSlider" type="range" min="0" max="16" step="1" value="5" class="w-full accent-purple-500 cursor-pointer" />
             </div>
 
             <div>
               <div class="flex justify-between text-xs text-slate-400 mb-1">
                 <span>Color Precision (Akurasi Warna)</span>
-                <span id="precisionLabel" class="text-purple-300 font-medium">6</span>
+                <span id="precisionLabel" class="text-purple-300 font-medium">5</span>
               </div>
-              <input id="precisionSlider" type="range" min="2" max="8" step="1" value="6" class="w-full accent-purple-500 cursor-pointer" />
+              <input id="precisionSlider" type="range" min="2" max="8" step="1" value="5" class="w-full accent-purple-500 cursor-pointer" />
             </div>
 
             <div>
               <div class="flex justify-between text-xs text-slate-400 mb-1">
                 <span>Corner Threshold (Kehalusan Kurva)</span>
-                <span id="cornerLabel" class="text-purple-300 font-medium">70°</span>
+                <span id="cornerLabel" class="text-purple-300 font-medium">65°</span>
               </div>
-              <input id="cornerSlider" type="range" min="20" max="120" step="5" value="70" class="w-full accent-purple-500 cursor-pointer" />
+              <input id="cornerSlider" type="range" min="20" max="120" step="5" value="65" class="w-full accent-purple-500 cursor-pointer" />
             </div>
+
+            <label class="flex items-center gap-2 pt-1 cursor-pointer" title="Aktifkan hanya jika PNG transparan memiliki pinggiran halo abu-abu">
+              <input id="alphaCleanCheck" type="checkbox" class="accent-purple-500 w-4 h-4 rounded" />
+              <span class="text-xs text-slate-300 select-none">Bersihkan Tepi PNG (Alpha Threshold)</span>
+            </label>
           </div>
         </details>
       </div>
@@ -340,6 +348,7 @@
     const folderInput = document.getElementById('folderInput');
     const fileInput = document.getElementById('fileInput');
     const presetSelect = document.getElementById('presetSelect');
+    const upscaleSelect = document.getElementById('upscaleSelect');
     const boardSelect = document.getElementById('boardSelect');
     const formatSelect = document.getElementById('formatSelect');
     const hierSelect = document.getElementById('hierSelect');
@@ -391,14 +400,14 @@
     precisionSlider.addEventListener('input', () => { precisionLabel.textContent = precisionSlider.value; });
     cornerSlider.addEventListener('input', () => { cornerLabel.textContent = `${cornerSlider.value}°`; });
 
-    // ====== 3. PRE-PROCESSING CANVAS (SMOOTH & RESOLUSI TINGGI) ======
-function preprocessCanvas(img, maxDim = 2600) {
+    // ====== 3. PRE-PROCESSING CANVAS (2×/3× UPSCALE + CRISP CONTRAST) ======
+    function preprocessCanvas(img) {
       const origW = img.naturalWidth;
       const origH = img.naturalHeight;
+      const requestedScale = parseInt(upscaleSelect.value, 10) || 2;
+      const maxDim = requestedScale >= 3 ? 3200 : 2600;
 
-      // Upscale 2x untuk gambar kecil/menengah agar VTracer mendapat piksel lebih rapat
-      const upscaleFactor = Math.max(origW, origH) < 1600 ? 2 : 1;
-      const scale = Math.min(upscaleFactor, maxDim / Math.max(origW, origH));
+      const scale = Math.min(requestedScale, maxDim / Math.max(origW, origH));
       const w = Math.max(1, Math.round(origW * scale));
       const h = Math.max(1, Math.round(origH * scale));
 
@@ -408,7 +417,13 @@ function preprocessCanvas(img, maxDim = 2600) {
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
+
+      // Sedikit dorongan kontras meredam tepi anti-aliasing abu-abu tanpa merusak warna solid
+      if (presetSelect.value === 'poster') {
+        ctx.filter = 'contrast(106%)';
+      }
       ctx.drawImage(img, 0, 0, w, h);
+      ctx.filter = 'none';
 
       const imageData = ctx.getImageData(0, 0, w, h);
       const data = imageData.data;
@@ -420,22 +435,25 @@ function preprocessCanvas(img, maxDim = 2600) {
         ctx.putImageData(imageData, 0, 0);
       }
 
-      return { canvas, imageData, w, h, origW, origH };
+      return { canvas, imageData, w, h, origW, origH, actualScale: scale };
     }
-    
+
     // ====== 4. EKSEKUSI TRACING (VTRACER WASM / FALLBACK) ======
-    async function runTraceEngine(canvas, imageData) {
+    async function runTraceEngine(canvas, imageData, actualScale = 1) {
       const preset = presetSelect.value;
-      const filterSpeckle = parseInt(speckleSlider.value, 10) || 4;
-      const colorPrecision = parseInt(precisionSlider.value, 10) || 6;
-      const cornerThreshold = parseInt(cornerSlider.value, 10) || 70;
+      const filterSpeckle = parseInt(speckleSlider.value, 10) || 5;
+      const colorPrecision = parseInt(precisionSlider.value, 10) || 5;
+      const cornerThreshold = parseInt(cornerSlider.value, 10) || 65;
 
       // Opsi A: VTracer WASM
       if (vtracerModule && (vtracerModule.ColorImageConverter || vtracerModule.BinaryImageConverter)) {
         const isBw = preset === 'bw' && Boolean(vtracerModule.BinaryImageConverter);
         const deg2rad = (deg) => (deg * Math.PI) / 180;
-        const speckleArea = filterSpeckle * filterSpeckle;
-        // VTracer WASM memakai bit-loss (8 - precision): makin kecil = warna makin akurat
+
+        // Sesuaikan speckle & length_threshold secara proporsional terhadap faktor upscale
+        const scaledSpeckle = Math.round(filterSpeckle * actualScale);
+        const speckleArea = scaledSpeckle * scaledSpeckle;
+        const lengthThreshold = Number((3.5 * Math.max(1, actualScale * 0.85)).toFixed(2));
         const colorPrecisionLoss = Math.max(0, 8 - colorPrecision);
 
         const params = isBw
@@ -443,9 +461,9 @@ function preprocessCanvas(img, maxDim = 2600) {
               mode: 'spline',
               filter_speckle: speckleArea,
               corner_threshold: deg2rad(cornerThreshold),
-              length_threshold: 5.5,
-              max_iterations: 15,
-              splice_threshold: deg2rad(65),
+              length_threshold: lengthThreshold,
+              max_iterations: 20,
+              splice_threshold: deg2rad(55),
               path_precision: 3
             }
           : {
@@ -455,9 +473,9 @@ function preprocessCanvas(img, maxDim = 2600) {
               color_precision: colorPrecisionLoss,
               layer_difference: preset === 'photo' ? 12 : 24,
               corner_threshold: deg2rad(cornerThreshold),
-              length_threshold: 3.5,
-              max_iterations: 15,
-              splice_threshold: deg2rad(45),
+              length_threshold: lengthThreshold,
+              max_iterations: 20,
+              splice_threshold: deg2rad(55),
               path_precision: 3
             };
 
@@ -561,7 +579,46 @@ function preprocessCanvas(img, maxDim = 2600) {
       });
     }
 
-    // ====== 5. PEMBERSIHAN SVG & KONVERSI EPS (DENGAN SUPPORT TRANSLATE) ======
+    // ====== 5. PARSER DOM SVG BERSIH & KONVERSI EPS STANDAR ======
+    function parseColorToRgb255(colorStr) {
+      if (!colorStr) return null;
+      const s = colorStr.trim().toLowerCase();
+      if (s === 'none' || s === 'transparent') return null;
+      if (s === 'black') return [0, 0, 0];
+      if (s === 'white') return [255, 255, 255];
+
+      const rgb = s.match(/^rgba?\(\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*[,\s]\s*([\d.]+)(?:\s*[,/]\s*([\d.]+))?\s*\)$/);
+      if (rgb) {
+        if (rgb[4] !== undefined && parseFloat(rgb[4]) <= 0.05) return null;
+        return [Math.round(parseFloat(rgb[1])), Math.round(parseFloat(rgb[2])), Math.round(parseFloat(rgb[3]))];
+      }
+
+      const hex6 = s.match(/^#([0-9a-f]{6})$/);
+      if (hex6) {
+        const n = parseInt(hex6[1], 16);
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      }
+
+      const hex3 = s.match(/^#([0-9a-f]{3})$/);
+      if (hex3) {
+        const h = hex3[1];
+        return [parseInt(h[0] + h[0], 16), parseInt(h[1] + h[1], 16), parseInt(h[2] + h[2], 16)];
+      }
+      return null;
+    }
+
+    function rgbToHex(r, g, b) {
+      return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('');
+    }
+
+    function parseTranslate(transformStr) {
+      if (!transformStr) return [0, 0];
+      const m = transformStr.match(/translate\(\s*([+-]?\d*\.?\d+(?:e[+-]?\d+)?)(?:[\s,]+([+-]?\d*\.?\d+(?:e[+-]?\d+)?))?\s*\)/i);
+      if (!m) return [0, 0];
+      return [parseFloat(m[1]) || 0, m[2] !== undefined ? (parseFloat(m[2]) || 0) : 0];
+    }
+
+    // Parse & bersihkan SVG lewat DOMParser agar 100% valid saat dibuka di Illustrator/CorelDRAW/Inkscape
     function finalizeSvg(rawSvg, traceW, traceH, origW, origH) {
       let targetW = origW;
       let targetH = origH;
@@ -574,44 +631,52 @@ function preprocessCanvas(img, maxDim = 2600) {
         targetW = Math.round(targetH * ratio);
       }
 
-      let pathCount = 0;
-      const cleaned = rawSvg.replace(/<path\b[^>]*>/gi, (tag) => {
-        const opMatch = tag.match(/opacity="([^"]+)"/i);
-        if (opMatch && parseFloat(opMatch[1]) <= 0.05) return '';
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(rawSvg, 'image/svg+xml');
+      const pathEls = Array.from(doc.querySelectorAll('path'));
+      const validPaths = [];
 
-        if (removeBgCheck.checked) {
-          const rgbMatch = tag.match(/fill="rgb\((\d+),(\d+),(\d+)\)"/i);
-          if (rgbMatch && +rgbMatch[1] >= 248 && +rgbMatch[2] >= 248 && +rgbMatch[3] >= 248) return '';
-          if (/fill="#(fff|ffffff|fefefe|fdfdfd)"/i.test(tag)) return '';
-        }
-        pathCount++;
-        return tag;
+      for (const el of pathEls) {
+        const opAttr = el.getAttribute('opacity') || el.getAttribute('fill-opacity') || el.style?.opacity;
+        if (opAttr && parseFloat(opAttr) <= 0.05) continue;
+
+        const fillRaw = el.getAttribute('fill') || el.style?.fill || '#000000';
+        const rgb = parseColorToRgb255(fillRaw);
+        if (!rgb) continue;
+
+        if (removeBgCheck.checked && rgb[0] >= 248 && rgb[1] >= 248 && rgb[2] >= 248) continue;
+
+        const d = el.getAttribute('d');
+        if (!d || !d.trim()) continue;
+
+        const [tx, ty] = parseTranslate(el.getAttribute('transform'));
+        const hex = rgbToHex(rgb[0], rgb[1], rgb[2]);
+
+        validPaths.push({ d: d.trim(), rgb, hex, tx, ty });
+      }
+
+      const svgPathLines = validPaths.map(p => {
+        const tr = (p.tx !== 0 || p.ty !== 0) ? ` transform="translate(${p.tx},${p.ty})"` : '';
+        return `  <path fill="${p.hex}" d="${p.d}"${tr}/>`;
       });
 
-      const finalSvg = cleaned.replace(
-        /<svg[^>]*>/i,
-        `<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="${targetW}" height="${targetH}" viewBox="0 0 ${traceW} ${traceH}">`
-      );
+      const finalSvg = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        `<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="${targetW}" height="${targetH}" viewBox="0 0 ${traceW} ${traceH}">`,
+        ...svgPathLines,
+        '</svg>'
+      ].join('\n');
 
-      return { finalSvg, pathCount, targetW, targetH };
+      return { finalSvg, validPaths, pathCount: validPaths.length, targetW, targetH };
     }
 
-    function parseFillRgb(tag) {
-      const rgb = tag.match(/fill="rgb\((\d+),(\d+),(\d+)\)"/i);
-      if (rgb) return [+rgb[1] / 255, +rgb[2] / 255, +rgb[3] / 255];
-      const hex = tag.match(/fill="#([0-9a-f]{6})"/i);
-      if (hex) {
-        const n = parseInt(hex[1], 16);
-        return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
-      }
-      return null;
-    }
-
-    function svgToEps(svgString, traceW, traceH, targetW, targetH) {
+    // Konverter SVG Path lengkap (mendukung M/m, L/l, H/h, V/v, C/c, S/s, Q/q, Z/z & perintah berulang implisit)
+    function pathsToEps(validPaths, traceW, traceH, targetW, targetH) {
       const sx = targetW / traceW;
       const sy = targetH / traceH;
       const fx = (x) => (x * sx).toFixed(2);
       const fy = (y) => (targetH - y * sy).toFixed(2);
+      const isValidNum = (n) => typeof n === 'number' && Number.isFinite(n);
 
       const lines = [
         '%!PS-Adobe-3.0 EPSF-3.0',
@@ -624,55 +689,153 @@ function preprocessCanvas(img, maxDim = 2600) {
         'gsave'
       ];
 
-      const matches = svgString.match(/<path\b[^>]*>/gi) || [];
-      for (const tag of matches) {
-        const rgb = parseFillRgb(tag);
-        const dMatch = tag.match(/d="([^"]+)"/i);
-        if (!rgb || !dMatch) continue;
+      const tokenRegex = /([MmLlHhVvCcSsQqZz])|([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/g;
 
-        let tx = 0, ty = 0;
-        const trMatch = tag.match(/transform="translate\(\s*(-?\d*\.?\d+)[,\s]+(-?\d*\.?\d+)\s*\)"/i);
-        if (trMatch) {
-          tx = parseFloat(trMatch[1]);
-          ty = parseFloat(trMatch[2]);
+      for (const p of validPaths) {
+        const tokens = [];
+        let m;
+        tokenRegex.lastIndex = 0;
+        while ((m = tokenRegex.exec(p.d)) !== null) {
+          tokens.push(m[1] ? { type: 'cmd', val: m[1] } : { type: 'num', val: parseFloat(m[2]) });
         }
+        if (!tokens.length) continue;
 
-        const tokens = dMatch[1].match(/[MLCQZ]|-?\d*\.?\d+/gi);
-        if (!tokens) continue;
+        const pathOps = [];
+        let i = 0;
+        let cmd = null;
+        let cx = 0, cy = 0;
+        let startX = 0, startY = 0;
+        let lastCtrlX = 0, lastCtrlY = 0;
+        let lastCmd = '';
 
-        lines.push(`${rgb[0].toFixed(4)} ${rgb[1].toFixed(4)} ${rgb[2].toFixed(4)} setrgbcolor`);
-        lines.push('newpath');
+        const hasNums = (count) => {
+          if (i + count > tokens.length) return false;
+          for (let k = 0; k < count; k++) {
+            if (tokens[i + k].type !== 'num') return false;
+          }
+          return true;
+        };
 
-        let i = 0, cx = 0, cy = 0;
         while (i < tokens.length) {
-          const cmd = tokens[i++];
-          if (cmd === 'M') {
-            cx = parseFloat(tokens[i++]) + tx;
-            cy = parseFloat(tokens[i++]) + ty;
-            lines.push(`${fx(cx)} ${fy(cy)} moveto`);
-          } else if (cmd === 'L') {
-            cx = parseFloat(tokens[i++]) + tx;
-            cy = parseFloat(tokens[i++]) + ty;
-            lines.push(`${fx(cx)} ${fy(cy)} lineto`);
-          } else if (cmd === 'C') {
-            const x1 = parseFloat(tokens[i++]) + tx, y1 = parseFloat(tokens[i++]) + ty;
-            const x2 = parseFloat(tokens[i++]) + tx, y2 = parseFloat(tokens[i++]) + ty;
-            cx = parseFloat(tokens[i++]) + tx;
-            cy = parseFloat(tokens[i++]) + ty;
-            lines.push(`${fx(x1)} ${fy(y1)} ${fx(x2)} ${fy(y2)} ${fx(cx)} ${fy(cy)} curveto`);
-          } else if (cmd === 'Q') {
-            const qx = parseFloat(tokens[i++]) + tx, qy = parseFloat(tokens[i++]) + ty;
-            const ex = parseFloat(tokens[i++]) + tx, ey = parseFloat(tokens[i++]) + ty;
-            const c1x = cx + (2 / 3) * (qx - cx), c1y = cy + (2 / 3) * (qy - cy);
-            const c2x = ex + (2 / 3) * (qx - ex), c2y = ey + (2 / 3) * (qy - ey);
-            lines.push(`${fx(c1x)} ${fy(c1y)} ${fx(c2x)} ${fy(c2y)} ${fx(ex)} ${fy(ey)} curveto`);
+          if (tokens[i].type === 'cmd') {
+            cmd = tokens[i++].val;
+          } else if (!cmd) {
+            i++;
+            continue;
+          }
+
+          if (cmd === 'M' || cmd === 'm') {
+            if (!hasNums(2)) { cmd = null; continue; }
+            const x = tokens[i++].val;
+            const y = tokens[i++].val;
+            cx = cmd === 'm' ? cx + x : x;
+            cy = cmd === 'm' ? cy + y : y;
+            startX = cx;
+            startY = cy;
+            if (isValidNum(cx) && isValidNum(cy)) {
+              pathOps.push(`${fx(cx + p.tx)} ${fy(cy + p.ty)} moveto`);
+            }
+            lastCmd = cmd;
+            // Koordinat tambahan setelah M/m secara standar SVG menjadi L/l
+            cmd = cmd === 'm' ? 'l' : 'L';
+          } else if (cmd === 'L' || cmd === 'l') {
+            if (!hasNums(2)) { cmd = null; continue; }
+            const x = tokens[i++].val;
+            const y = tokens[i++].val;
+            cx = cmd === 'l' ? cx + x : x;
+            cy = cmd === 'l' ? cy + y : y;
+            if (isValidNum(cx) && isValidNum(cy)) {
+              pathOps.push(`${fx(cx + p.tx)} ${fy(cy + p.ty)} lineto`);
+            }
+            lastCmd = cmd;
+          } else if (cmd === 'H' || cmd === 'h') {
+            if (!hasNums(1)) { cmd = null; continue; }
+            const x = tokens[i++].val;
+            cx = cmd === 'h' ? cx + x : x;
+            if (isValidNum(cx) && isValidNum(cy)) {
+              pathOps.push(`${fx(cx + p.tx)} ${fy(cy + p.ty)} lineto`);
+            }
+            lastCmd = cmd;
+          } else if (cmd === 'V' || cmd === 'v') {
+            if (!hasNums(1)) { cmd = null; continue; }
+            const y = tokens[i++].val;
+            cy = cmd === 'v' ? cy + y : y;
+            if (isValidNum(cx) && isValidNum(cy)) {
+              pathOps.push(`${fx(cx + p.tx)} ${fy(cy + p.ty)} lineto`);
+            }
+            lastCmd = cmd;
+          } else if (cmd === 'C' || cmd === 'c') {
+            if (!hasNums(6)) { cmd = null; continue; }
+            const rel = cmd === 'c';
+            const x1 = (rel ? cx : 0) + tokens[i++].val;
+            const y1 = (rel ? cy : 0) + tokens[i++].val;
+            const x2 = (rel ? cx : 0) + tokens[i++].val;
+            const y2 = (rel ? cy : 0) + tokens[i++].val;
+            const ex = (rel ? cx : 0) + tokens[i++].val;
+            const ey = (rel ? cy : 0) + tokens[i++].val;
+            if ([x1, y1, x2, y2, ex, ey].every(isValidNum)) {
+              pathOps.push(`${fx(x1 + p.tx)} ${fy(y1 + p.ty)} ${fx(x2 + p.tx)} ${fy(y2 + p.ty)} ${fx(ex + p.tx)} ${fy(ey + p.ty)} curveto`);
+            }
+            lastCtrlX = x2;
+            lastCtrlY = y2;
             cx = ex;
             cy = ey;
+            lastCmd = cmd;
+          } else if (cmd === 'S' || cmd === 's') {
+            if (!hasNums(4)) { cmd = null; continue; }
+            const rel = cmd === 's';
+            const hasPrev = /[CcSs]/.test(lastCmd);
+            const x1 = hasPrev ? 2 * cx - lastCtrlX : cx;
+            const y1 = hasPrev ? 2 * cy - lastCtrlY : cy;
+            const x2 = (rel ? cx : 0) + tokens[i++].val;
+            const y2 = (rel ? cy : 0) + tokens[i++].val;
+            const ex = (rel ? cx : 0) + tokens[i++].val;
+            const ey = (rel ? cy : 0) + tokens[i++].val;
+            if ([x1, y1, x2, y2, ex, ey].every(isValidNum)) {
+              pathOps.push(`${fx(x1 + p.tx)} ${fy(y1 + p.ty)} ${fx(x2 + p.tx)} ${fy(y2 + p.ty)} ${fx(ex + p.tx)} ${fy(ey + p.ty)} curveto`);
+            }
+            lastCtrlX = x2;
+            lastCtrlY = y2;
+            cx = ex;
+            cy = ey;
+            lastCmd = cmd;
+          } else if (cmd === 'Q' || cmd === 'q') {
+            if (!hasNums(4)) { cmd = null; continue; }
+            const rel = cmd === 'q';
+            const qx = (rel ? cx : 0) + tokens[i++].val;
+            const qy = (rel ? cy : 0) + tokens[i++].val;
+            const ex = (rel ? cx : 0) + tokens[i++].val;
+            const ey = (rel ? cy : 0) + tokens[i++].val;
+            const c1x = cx + (2 / 3) * (qx - cx);
+            const c1y = cy + (2 / 3) * (qy - cy);
+            const c2x = ex + (2 / 3) * (qx - ex);
+            const c2y = ey + (2 / 3) * (qy - ey);
+            if ([c1x, c1y, c2x, c2y, ex, ey].every(isValidNum)) {
+              pathOps.push(`${fx(c1x + p.tx)} ${fy(c1y + p.ty)} ${fx(c2x + p.tx)} ${fy(c2y + p.ty)} ${fx(ex + p.tx)} ${fy(ey + p.ty)} curveto`);
+            }
+            cx = ex;
+            cy = ey;
+            lastCmd = cmd;
           } else if (cmd === 'Z' || cmd === 'z') {
-            lines.push('closepath');
+            pathOps.push('closepath');
+            cx = startX;
+            cy = startY;
+            lastCmd = cmd;
+            cmd = null;
+          } else {
+            cmd = null;
           }
         }
-        lines.push('fill');
+
+        if (pathOps.length) {
+          const r = (p.rgb[0] / 255).toFixed(4);
+          const g = (p.rgb[1] / 255).toFixed(4);
+          const b = (p.rgb[2] / 255).toFixed(4);
+          lines.push(`${r} ${g} ${b} setrgbcolor`);
+          lines.push('newpath');
+          lines.push(...pathOps);
+          lines.push('eofill');
+        }
       }
 
       lines.push('grestore', '%%EOF');
@@ -784,11 +947,15 @@ function preprocessCanvas(img, maxDim = 2600) {
 
         try {
           const img = await loadImg(item.originalUrl);
-          const { canvas, imageData, w, h, origW, origH } = preprocessCanvas(img);
+          const { canvas, imageData, w, h, origW, origH, actualScale } = preprocessCanvas(img);
           item.origSize = `${origW}×${origH} px`;
 
-          const rawSvg = await runTraceEngine(canvas, imageData);
-          const { finalSvg, pathCount, targetW, targetH } = finalizeSvg(rawSvg, w, h, origW, origH);
+          const rawSvg = await runTraceEngine(canvas, imageData, actualScale);
+          const { finalSvg, validPaths, pathCount, targetW, targetH } = finalizeSvg(rawSvg, w, h, origW, origH);
+
+          if (pathCount === 0) {
+            throw new Error('Tidak ada objek vektor yang dihasilkan. Coba matikan Hapus BG Putih.');
+          }
 
           if (item.svgUrl) URL.revokeObjectURL(item.svgUrl);
           const svgBlob = new Blob([finalSvg], { type: 'image/svg+xml;charset=utf-8' });
@@ -800,7 +967,7 @@ function preprocessCanvas(img, maxDim = 2600) {
 
           if (item.epsUrl) URL.revokeObjectURL(item.epsUrl);
           if (formatSelect.value === 'both' || formatSelect.value === 'eps') {
-            const epsStr = svgToEps(finalSvg, w, h, targetW, targetH);
+            const epsStr = pathsToEps(validPaths, w, h, targetW, targetH);
             const epsBlob = new Blob([epsStr], { type: 'application/postscript' });
             item.eps = epsStr;
             item.epsUrl = URL.createObjectURL(epsBlob);
