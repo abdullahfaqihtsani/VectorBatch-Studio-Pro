@@ -53,7 +53,7 @@
           <span class="font-bold tracking-wide text-purple-400">VECTORBATCH VTRACER</span>
           <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800">WASM READY • TANPA SERVER</span>
         </div>
-        <div class="text-xs text-slate-400">Clean Stacked Vectorizer • SVG + EPS 16 MP • Alpha Clean</div>
+        <div class="text-xs text-slate-400">Smooth Spline Vectorizer • SVG + EPS 16 MP • Tanpa Server</div>
       </div>
     </div>
 
@@ -78,7 +78,7 @@
         <h2 class="text-xs font-bold uppercase tracking-wider text-purple-300 mb-2.5">01 • Sumber Gambar</h2>
         <div id="dropZone" class="border-2 border-dashed border-slate-700 hover:border-purple-500 rounded-xl p-5 text-center transition bg-slate-950/60">
           <p class="text-sm font-medium text-slate-200 mb-1">Seret & lepas gambar atau folder</p>
-          <p class="text-xs text-slate-400 mb-4">PNG transparan, JPG, WEBP (batch)</p>
+          <p class="text-xs text-slate-400 mb-4">PNG transparan, JPG, WEBP (batch & folder rekursif)</p>
           <div class="grid grid-cols-2 gap-2">
             <label class="cursor-pointer bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium py-2 px-3 rounded-lg transition border border-slate-700">
               Pilih Folder…
@@ -135,12 +135,12 @@
 
         <!-- Pre-processing Toggles -->
         <div class="grid grid-cols-2 gap-2 pt-1">
-          <label class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 cursor-pointer">
-            <input id="alphaCleanCheck" type="checkbox" checked class="accent-purple-500 w-4 h-4 rounded" />
+          <label class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 cursor-pointer" title="Aktifkan hanya jika PNG transparan memiliki pinggiran halo abu-abu">
+            <input id="alphaCleanCheck" type="checkbox" class="accent-purple-500 w-4 h-4 rounded" />
             <span class="text-xs text-slate-300 select-none">Bersihkan Tepi PNG</span>
           </label>
-          <label class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 cursor-pointer">
-            <input id="removeBgCheck" type="checkbox" checked class="accent-purple-500 w-4 h-4 rounded" />
+          <label class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 cursor-pointer" title="Hapus bidang warna putih murni (#FFFFFF)">
+            <input id="removeBgCheck" type="checkbox" class="accent-purple-500 w-4 h-4 rounded" />
             <span class="text-xs text-slate-300 select-none">Hapus BG Putih</span>
           </label>
         </div>
@@ -159,7 +159,7 @@
 
             <div>
               <div class="flex justify-between text-xs text-slate-400 mb-1">
-                <span>Color Precision (Bit Warna)</span>
+                <span>Color Precision (Akurasi Warna)</span>
                 <span id="precisionLabel" class="text-purple-300 font-medium">6</span>
               </div>
               <input id="precisionSlider" type="range" min="2" max="8" step="1" value="6" class="w-full accent-purple-500 cursor-pointer" />
@@ -168,9 +168,9 @@
             <div>
               <div class="flex justify-between text-xs text-slate-400 mb-1">
                 <span>Corner Threshold (Kehalusan Kurva)</span>
-                <span id="cornerLabel" class="text-purple-300 font-medium">60°</span>
+                <span id="cornerLabel" class="text-purple-300 font-medium">70°</span>
               </div>
-              <input id="cornerSlider" type="range" min="20" max="120" step="5" value="60" class="w-full accent-purple-500 cursor-pointer" />
+              <input id="cornerSlider" type="range" min="20" max="120" step="5" value="70" class="w-full accent-purple-500 cursor-pointer" />
             </div>
           </div>
         </details>
@@ -240,7 +240,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
             <h2 class="text-sm font-semibold text-slate-100">Pratinjau & Kaca Pembesar Sinkron</h2>
-            <p id="previewSubtitle" class="text-xs text-slate-400">Geser kursor di atas gambar untuk mengecek kebersihan kurva & celah warna.</p>
+            <p id="previewSubtitle" class="text-xs text-slate-400">Geser kursor di atas gambar untuk mengecek kehalusan kurva & celah warna.</p>
           </div>
           <div class="flex items-center gap-2">
             <select id="zoomSelect" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-300">
@@ -391,8 +391,8 @@
     precisionSlider.addEventListener('input', () => { precisionLabel.textContent = precisionSlider.value; });
     cornerSlider.addEventListener('input', () => { cornerLabel.textContent = `${cornerSlider.value}°`; });
 
-    // ====== 3. PRE-PROCESSING CANVAS ======
-    function preprocessCanvas(img, maxDim = 1280) {
+    // ====== 3. PRE-PROCESSING CANVAS (SMOOTH & RESOLUSI TINGGI) ======
+    function preprocessCanvas(img, maxDim = 1800) {
       const origW = img.naturalWidth;
       const origH = img.naturalHeight;
       const scale = Math.min(1, maxDim / Math.max(origW, origH));
@@ -405,7 +405,11 @@
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
+
+      // Blur sangat tipis (0.4px) meredam pinggiran piksel bergerigi sebelum tracing
+      ctx.filter = 'blur(0.4px)';
       ctx.drawImage(img, 0, 0, w, h);
+      ctx.filter = 'none';
 
       const imageData = ctx.getImageData(0, 0, w, h);
       const data = imageData.data;
@@ -425,15 +429,14 @@
       const preset = presetSelect.value;
       const filterSpeckle = parseInt(speckleSlider.value, 10) || 4;
       const colorPrecision = parseInt(precisionSlider.value, 10) || 6;
-      const cornerThreshold = parseInt(cornerSlider.value, 10) || 60;
+      const cornerThreshold = parseInt(cornerSlider.value, 10) || 70;
 
       // Opsi A: VTracer WASM
-// Opsi A: VTracer WASM
       if (vtracerModule && (vtracerModule.ColorImageConverter || vtracerModule.BinaryImageConverter)) {
         const isBw = preset === 'bw' && Boolean(vtracerModule.BinaryImageConverter);
         const deg2rad = (deg) => (deg * Math.PI) / 180;
         const speckleArea = filterSpeckle * filterSpeckle;
-        // VTracer WASM menggunakan bit-loss (8 - precision): makin kecil = warna makin akurat
+        // VTracer WASM memakai bit-loss (8 - precision): makin kecil = warna makin akurat
         const colorPrecisionLoss = Math.max(0, 8 - colorPrecision);
 
         const params = isBw
@@ -441,10 +444,10 @@
               mode: 'spline',
               filter_speckle: speckleArea,
               corner_threshold: deg2rad(cornerThreshold),
-              length_threshold: 4.0,
-              max_iterations: 10,
-              splice_threshold: deg2rad(45),
-              path_precision: 2
+              length_threshold: 5.5,
+              max_iterations: 15,
+              splice_threshold: deg2rad(65),
+              path_precision: 3
             }
           : {
               mode: 'spline',
@@ -453,14 +456,15 @@
               color_precision: colorPrecisionLoss,
               layer_difference: preset === 'photo' ? 8 : 16,
               corner_threshold: deg2rad(cornerThreshold),
-              length_threshold: 4.0,
-              max_iterations: 10,
-              splice_threshold: deg2rad(45),
-              path_precision: 2
+              length_threshold: 5.5,
+              max_iterations: 15,
+              splice_threshold: deg2rad(65),
+              path_precision: 3
             };
 
         return await runVTracerWasm(canvas, params, isBw);
       }
+
       // Opsi B: Clean-Vector Fallback (ImageTracerJS)
       const numColors = preset === 'bw' ? 2 : (preset === 'photo' ? 40 : Math.min(32, Math.pow(2, Math.min(5, colorPrecision - 1))));
       const options = {
@@ -558,7 +562,7 @@
       });
     }
 
-    // ====== 5. PEMBERSIHAN SVG & KONVERSI EPS ======
+    // ====== 5. PEMBERSIHAN SVG & KONVERSI EPS (DENGAN SUPPORT TRANSLATE) ======
     function finalizeSvg(rawSvg, traceW, traceH, origW, origH) {
       let targetW = origW;
       let targetH = origH;
@@ -613,6 +617,7 @@
       const lines = [
         '%!PS-Adobe-3.0 EPSF-3.0',
         `%%BoundingBox: 0 0 ${Math.ceil(targetW)} ${Math.ceil(targetH)}`,
+        `%%HiResBoundingBox: 0 0 ${targetW.toFixed(2)} ${targetH.toFixed(2)}`,
         '%%Creator: VectorBatch VTracer',
         '%%LanguageLevel: 2',
         '%%Pages: 1',
@@ -626,6 +631,13 @@
         const dMatch = tag.match(/d="([^"]+)"/i);
         if (!rgb || !dMatch) continue;
 
+        let tx = 0, ty = 0;
+        const trMatch = tag.match(/transform="translate\(\s*(-?\d*\.?\d+)[,\s]+(-?\d*\.?\d+)\s*\)"/i);
+        if (trMatch) {
+          tx = parseFloat(trMatch[1]);
+          ty = parseFloat(trMatch[2]);
+        }
+
         const tokens = dMatch[1].match(/[MLCQZ]|-?\d*\.?\d+/gi);
         if (!tokens) continue;
 
@@ -636,22 +648,22 @@
         while (i < tokens.length) {
           const cmd = tokens[i++];
           if (cmd === 'M') {
-            cx = parseFloat(tokens[i++]);
-            cy = parseFloat(tokens[i++]);
+            cx = parseFloat(tokens[i++]) + tx;
+            cy = parseFloat(tokens[i++]) + ty;
             lines.push(`${fx(cx)} ${fy(cy)} moveto`);
           } else if (cmd === 'L') {
-            cx = parseFloat(tokens[i++]);
-            cy = parseFloat(tokens[i++]);
+            cx = parseFloat(tokens[i++]) + tx;
+            cy = parseFloat(tokens[i++]) + ty;
             lines.push(`${fx(cx)} ${fy(cy)} lineto`);
           } else if (cmd === 'C') {
-            const x1 = parseFloat(tokens[i++]), y1 = parseFloat(tokens[i++]);
-            const x2 = parseFloat(tokens[i++]), y2 = parseFloat(tokens[i++]);
-            cx = parseFloat(tokens[i++]);
-            cy = parseFloat(tokens[i++]);
+            const x1 = parseFloat(tokens[i++]) + tx, y1 = parseFloat(tokens[i++]) + ty;
+            const x2 = parseFloat(tokens[i++]) + tx, y2 = parseFloat(tokens[i++]) + ty;
+            cx = parseFloat(tokens[i++]) + tx;
+            cy = parseFloat(tokens[i++]) + ty;
             lines.push(`${fx(x1)} ${fy(y1)} ${fx(x2)} ${fy(y2)} ${fx(cx)} ${fy(cy)} curveto`);
           } else if (cmd === 'Q') {
-            const qx = parseFloat(tokens[i++]), qy = parseFloat(tokens[i++]);
-            const ex = parseFloat(tokens[i++]), ey = parseFloat(tokens[i++]);
+            const qx = parseFloat(tokens[i++]) + tx, qy = parseFloat(tokens[i++]) + ty;
+            const ex = parseFloat(tokens[i++]) + tx, ey = parseFloat(tokens[i++]) + ty;
             const c1x = cx + (2 / 3) * (qx - cx), c1y = cy + (2 / 3) * (qy - cy);
             const c2x = ex + (2 / 3) * (qx - ex), c2y = ey + (2 / 3) * (qy - ey);
             lines.push(`${fx(c1x)} ${fy(c1y)} ${fx(c2x)} ${fy(c2y)} ${fx(ex)} ${fy(ey)} curveto`);
@@ -668,7 +680,39 @@
       return lines.join('\n');
     }
 
-    // ====== 6. ANTREAN & EKSEKUSI BATCH ======
+    // ====== 6. ANTREAN & DRAG-AND-DROP REKURSIF ======
+    async function extractDroppedFiles(dataTransfer) {
+      const files = [];
+      const items = dataTransfer?.items ? Array.from(dataTransfer.items) : [];
+
+      if (items.length && items[0].webkitGetAsEntry) {
+        const readEntry = (entry) => new Promise((resolve) => {
+          if (entry.isFile) {
+            entry.file(f => { files.push(f); resolve(); }, () => resolve());
+          } else if (entry.isDirectory) {
+            const reader = entry.createReader();
+            const readBatch = () => {
+              reader.readEntries(async (entries) => {
+                if (!entries.length) return resolve();
+                for (const ent of entries) await readEntry(ent);
+                readBatch();
+              }, () => resolve());
+            };
+            readBatch();
+          } else {
+            resolve();
+          }
+        });
+
+        for (const item of items) {
+          const entry = item.webkitGetAsEntry();
+          if (entry) await readEntry(entry);
+        }
+        return files;
+      }
+      return Array.from(dataTransfer?.files || []);
+    }
+
     function addFiles(fileList) {
       const images = Array.from(fileList).filter(f => f.type.startsWith('image/'));
       if (!images.length) return;
@@ -708,7 +752,10 @@
       e.preventDefault();
       dropZone.classList.remove('border-purple-500', 'bg-purple-950/20');
     }));
-    dropZone.addEventListener('drop', (e) => addFiles(e.dataTransfer?.files || []));
+    dropZone.addEventListener('drop', async (e) => {
+      const dropped = await extractDroppedFiles(e.dataTransfer);
+      addFiles(dropped);
+    });
 
     function loadImg(url) {
       return new Promise((res, rej) => {
@@ -799,6 +846,12 @@
       statusBadge.textContent = text;
     }
 
+    function revokeItemUrls(item) {
+      if (item.originalUrl) URL.revokeObjectURL(item.originalUrl);
+      if (item.svgUrl) URL.revokeObjectURL(item.svgUrl);
+      if (item.epsUrl) URL.revokeObjectURL(item.epsUrl);
+    }
+
     // ====== 7. TOMBOL AKSI & DOWNLOAD ======
     startBtn.addEventListener('click', () => processTargets(queue.filter(i => i.status === 'queued')));
     retryBtn.addEventListener('click', () => {
@@ -812,11 +865,7 @@
     });
     clearBtn.addEventListener('click', () => {
       if (isProcessing) return;
-      queue.forEach(i => {
-        if (i.originalUrl) URL.revokeObjectURL(i.originalUrl);
-        if (i.svgUrl) URL.revokeObjectURL(i.svgUrl);
-        if (i.epsUrl) URL.revokeObjectURL(i.epsUrl);
-      });
+      queue.forEach(revokeItemUrls);
       queue = [];
       selectedId = null;
       progressWrap.classList.add('hidden');
@@ -915,17 +964,52 @@
         <div data-id="${item.id}" class="activity-row py-2.5 px-2.5 flex items-center justify-between gap-3 cursor-pointer rounded-lg transition ${item.id === selectedId ? 'bg-purple-950/40 border border-purple-800/60' : 'hover:bg-slate-800/60'}">
           <div class="min-w-0">
             <div class="text-xs font-medium text-slate-200 truncate">${item.name.replace(/</g, '&lt;')}</div>
-            <div class="text-[11px] ${item.status === 'fail' ? 'text-rose-400' : 'text-slate-500'} truncate">${item.status === 'done' ? `${item.pathCount} path • SVG ${item.svgKB} KB` : (item.error || 'Menunggu')}</div>
+            <div class="text-[11px] ${item.status === 'fail' ? 'text-rose-400' : 'text-slate-500'} truncate">
+              ${item.status === 'done'
+                ? `${item.pathCount.toLocaleString('id-ID')} path • SVG ${item.svgKB} KB${item.epsKB ? ` • EPS ${item.epsKB} KB` : ''}`
+                : (item.error || 'Menunggu')}
+            </div>
           </div>
-          <div class="shrink-0">${badges[item.status]}</div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${badges[item.status]}
+            ${!isProcessing ? `
+              <button data-reconvert="${item.id}" title="Convert ulang dengan setelan saat ini" class="reconvert-btn px-1.5 py-0.5 rounded hover:bg-slate-700 text-slate-400 hover:text-purple-300 transition text-xs">↻</button>
+              <button data-remove="${item.id}" title="Hapus dari daftar" class="remove-btn px-1.5 py-0.5 rounded hover:bg-slate-700 text-slate-400 hover:text-rose-400 transition text-xs">✕</button>
+            ` : ''}
+          </div>
         </div>
       `).join('');
 
       activityList.querySelectorAll('.activity-row').forEach(row => {
-        row.addEventListener('click', () => {
+        row.addEventListener('click', (e) => {
+          if (e.target.closest('.reconvert-btn') || e.target.closest('.remove-btn')) return;
           selectedId = row.dataset.id;
           renderActivityList();
           renderPreview();
+        });
+      });
+
+      activityList.querySelectorAll('.reconvert-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = queue.find(i => i.id === btn.dataset.reconvert);
+          if (item) {
+            item.status = 'queued';
+            selectedId = item.id;
+            processTargets([item]);
+          }
+        });
+      });
+
+      activityList.querySelectorAll('.remove-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.remove;
+          const idx = queue.findIndex(i => i.id === id);
+          if (idx > -1) {
+            revokeItemUrls(queue[idx]);
+            queue.splice(idx, 1);
+            if (selectedId === id) selectedId = queue[0]?.id || null;
+            renderAll();
+          }
         });
       });
     }
@@ -949,7 +1033,7 @@
         vecImg.src = item.svgUrl;
         vecImg.classList.remove('hidden');
         vecPlaceholder.classList.add('hidden');
-        vecMeta.textContent = `${item.targetSize} • ${item.pathCount} path`;
+        vecMeta.textContent = `${item.targetSize} • ${item.pathCount.toLocaleString('id-ID')} path`;
         downloadSvgBtn.classList.remove('hidden');
         downloadEpsBtn.classList.toggle('hidden', !item.epsUrl);
       } else {
