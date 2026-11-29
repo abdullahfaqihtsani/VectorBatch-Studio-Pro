@@ -392,10 +392,13 @@
     cornerSlider.addEventListener('input', () => { cornerLabel.textContent = `${cornerSlider.value}°`; });
 
     // ====== 3. PRE-PROCESSING CANVAS (SMOOTH & RESOLUSI TINGGI) ======
-    function preprocessCanvas(img, maxDim = 1800) {
+function preprocessCanvas(img, maxDim = 2600) {
       const origW = img.naturalWidth;
       const origH = img.naturalHeight;
-      const scale = Math.min(1, maxDim / Math.max(origW, origH));
+
+      // Upscale 2x untuk gambar kecil/menengah agar VTracer mendapat piksel lebih rapat
+      const upscaleFactor = Math.max(origW, origH) < 1600 ? 2 : 1;
+      const scale = Math.min(upscaleFactor, maxDim / Math.max(origW, origH));
       const w = Math.max(1, Math.round(origW * scale));
       const h = Math.max(1, Math.round(origH * scale));
 
@@ -405,11 +408,7 @@
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
-
-      // Blur sangat tipis (0.4px) meredam pinggiran piksel bergerigi sebelum tracing
-      ctx.filter = 'blur(0.4px)';
       ctx.drawImage(img, 0, 0, w, h);
-      ctx.filter = 'none';
 
       const imageData = ctx.getImageData(0, 0, w, h);
       const data = imageData.data;
@@ -423,7 +422,7 @@
 
       return { canvas, imageData, w, h, origW, origH };
     }
-
+    
     // ====== 4. EKSEKUSI TRACING (VTRACER WASM / FALLBACK) ======
     async function runTraceEngine(canvas, imageData) {
       const preset = presetSelect.value;
@@ -454,11 +453,11 @@
               hierarchical: hierSelect.value,
               filter_speckle: speckleArea,
               color_precision: colorPrecisionLoss,
-              layer_difference: preset === 'photo' ? 8 : 16,
+              layer_difference: preset === 'photo' ? 12 : 24,
               corner_threshold: deg2rad(cornerThreshold),
-              length_threshold: 5.5,
+              length_threshold: 3.5,
               max_iterations: 15,
-              splice_threshold: deg2rad(65),
+              splice_threshold: deg2rad(45),
               path_precision: 3
             };
 
