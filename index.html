@@ -428,34 +428,39 @@
       const cornerThreshold = parseInt(cornerSlider.value, 10) || 60;
 
       // Opsi A: VTracer WASM
+// Opsi A: VTracer WASM
       if (vtracerModule && (vtracerModule.ColorImageConverter || vtracerModule.BinaryImageConverter)) {
         const isBw = preset === 'bw' && Boolean(vtracerModule.BinaryImageConverter);
+        const deg2rad = (deg) => (deg * Math.PI) / 180;
+        const speckleArea = filterSpeckle * filterSpeckle;
+        // VTracer WASM menggunakan bit-loss (8 - precision): makin kecil = warna makin akurat
+        const colorPrecisionLoss = Math.max(0, 8 - colorPrecision);
+
         const params = isBw
           ? {
               mode: 'spline',
-              filter_speckle: filterSpeckle,
-              corner_threshold: cornerThreshold,
+              filter_speckle: speckleArea,
+              corner_threshold: deg2rad(cornerThreshold),
               length_threshold: 4.0,
               max_iterations: 10,
-              splice_threshold: 45,
+              splice_threshold: deg2rad(45),
               path_precision: 2
             }
           : {
               mode: 'spline',
               hierarchical: hierSelect.value,
-              filter_speckle: filterSpeckle,
-              color_precision: colorPrecision,
-              layer_difference: preset === 'photo' ? 16 : 32,
-              corner_threshold: cornerThreshold,
+              filter_speckle: speckleArea,
+              color_precision: colorPrecisionLoss,
+              layer_difference: preset === 'photo' ? 8 : 16,
+              corner_threshold: deg2rad(cornerThreshold),
               length_threshold: 4.0,
               max_iterations: 10,
-              splice_threshold: 45,
+              splice_threshold: deg2rad(45),
               path_precision: 2
             };
 
         return await runVTracerWasm(canvas, params, isBw);
       }
-
       // Opsi B: Clean-Vector Fallback (ImageTracerJS)
       const numColors = preset === 'bw' ? 2 : (preset === 'photo' ? 40 : Math.min(32, Math.pow(2, Math.min(5, colorPrecision - 1))));
       const options = {
