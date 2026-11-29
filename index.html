@@ -313,7 +313,6 @@
 
     async function initVTracer() {
       try {
-        // Mencoba memuat modul VTracer WASM dari folder lokal ./vtracer/
         const mod = await import('./vtracer/vtracer_webapp.js');
         if (typeof mod.default === 'function') {
           await mod.default('./vtracer/vtracer_webapp_bg.wasm');
@@ -321,9 +320,10 @@
         vtracerModule = mod;
         engineBadge.textContent = 'Engine: VTracer WASM (Aktif)';
         engineBadge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-950 border border-emerald-700 text-emerald-300';
-      } catch {
+      } catch (err) {
+        console.warn('VTracer WASM tidak tersedia, menggunakan Clean-Vector Fallback:', err);
         vtracerModule = null;
-        engineBadge.textContent = 'Engine: Clean-Vector Fallback (WASM belum dipasang)';
+        engineBadge.textContent = 'Engine: Clean-Vector Fallback';
         engineBadge.className = 'text-[11px] font-medium px-2.5 py-1 rounded-full bg-amber-950/70 border border-amber-800/70 text-amber-300';
       }
     }
@@ -387,11 +387,11 @@
     const origMeta = document.getElementById('origMeta');
     const vecMeta = document.getElementById('vecMeta');
 
-    speckleSlider.addEventListener('input', () => speckleLabel.textContent = `${speckleSlider.value} px`);
-    precisionSlider.addEventListener('input', () => precisionLabel.textContent = precisionSlider.value);
-    cornerSlider.addEventListener('input', () => cornerLabel.textContent = `${cornerSlider.value}°`);
+    speckleSlider.addEventListener('input', () => { speckleLabel.textContent = `${speckleSlider.value} px`; });
+    precisionSlider.addEventListener('input', () => { precisionLabel.textContent = precisionSlider.value; });
+    cornerSlider.addEventListener('input', () => { cornerLabel.textContent = `${cornerSlider.value}°`; });
 
-    // ====== 3. PRE-PROCESSING CANVAS (BERSIHKAN TEPI PNG & NOISE) ======
+    // ====== 3. PRE-PROCESSING CANVAS ======
     function preprocessCanvas(img, maxDim = 1280) {
       const origW = img.naturalWidth;
       const origH = img.naturalHeight;
@@ -410,15 +410,9 @@
       const imageData = ctx.getImageData(0, 0, w, h);
       const data = imageData.data;
 
-      // Alpha Thresholding: hilangkan piksel semi-transparan penyebab halo kotor
       if (alphaCleanCheck.checked) {
         for (let i = 0; i < data.length; i += 4) {
-          const a = data[i + 3];
-          if (a < 128) {
-            data[i + 3] = 0;
-          } else {
-            data[i + 3] = 255;
-          }
+          data[i + 3] = data[i + 3] < 128 ? 0 : 255;
         }
         ctx.putImageData(imageData, 0, 0);
       }
@@ -426,181 +420,135 @@
       return { canvas, imageData, w, h, origW, origH };
     }
 
-    // ====== 4. EKSEKUSI TRACING (VTRACER WASM ATAU CLEAN-VECTOR FALLBACK) ======
-    async function runTraceEngine(canvas, imageData, w, h) {
+    // ====== 4. EKSEKUSI TRACING (VTRACER WASM / FALLBACK) ======
+    async function runTraceEngine(canvas, imageData) {
       const preset = presetSelect.value;
       const filterSpeckle = parseInt(speckleSlider.value, 10) || 4;
       const colorPrecision = parseInt(precisionSlider.value, 10) || 6;
       const cornerThreshold = parseInt(cornerSlider.value, 10) || 60;
 
-async function runTraceEngine(canvas, imageData, w, h) {
-  const preset = presetSelect.value;
-  const filterSpeckle = parseInt(speckleSlider.value, 10) || 4;
-  const colorPrecision = parseInt(precisionSlider.value, 10) || 6;
-  const cornerThreshold = parseInt(cornerSlider.value, 10) || 60;
-
-  // Opsi A: VTracer WASM
-  if (vtracerModule && (vtracerModule.ColorImageConverter || vtracerModule.BinaryImageConverter)) {
-    const isBw = preset === 'bw' && vtracerModule.BinaryImageConverter;
-    const params = isBw
-      ? {
-          mode: 'spline',
-          filter_speckle: filterSpeckle,
-          corner_threshold: cornerThreshold,
-          length_threshold: 4.0,
-          max_iterations: 10,
-          splice_threshold: 45,
-          path_precision: 2
-        }
-      : {
-          mode: 'spline',
-          hierarchical: hierSelect.value,
-          filter_speckle: filterSpeckle,
-          color_precision: colorPrecision,
-          layer_difference: preset === 'photo' ? 16 : 32,
-          corner_threshold: cornerThreshold,
-          length_threshold: 4.0,
-          max_iterations: 10,
-          splice_threshold: 45,
-          path_precision: 2
-        };
-
-    return await runVTracerWasm(canvas, params, isBw);
-  }
-
-  // Opsi B: Clean-Vector Fallback
-  const numColors = preset === 'bw' ? 2 : (preset === 'photo' ? 40 : Math.min(32, Math.pow(2, Math.min(5, colorPrecision - 1))));
-  const options = {
-    viewbox: true,
-    desc: false,
-    strokewidth: 0.6,
-    linefilter: true,
-    rightangleenhance: false,
-    numberofcolors: numColors,
-    pathomit: Math.max(2, filterSpeckle * 2),
-    colorquantcycles: 4,
-    ltres: preset === 'poster' ? 0.5 : 1,
-    qtres: preset === 'poster' ? 0.5 : 1,
-    blurradius: preset === 'photo' ? 1 : 0
-  };
-
-  if (preset === 'bw') {
-    options.colorsampling = 0;
-    options.pal = [
-      { r: 0, g: 0, b: 0, a: 255 },
-      { r: 255, g: 255, b: 255, a: 255 }
-    ];
-  }
-
-  return window.ImageTracer.imagedataToSVG(imageData, options);
-}
-
-function runVTracerWasm(canvas, params, useBinary = false) {
-  return new Promise((resolve, reject) => {
-    const tempSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    tempSvg.id = 'vtracer_temp_svg';
-    tempSvg.setAttribute('width', canvas.width);
-    tempSvg.setAttribute('height', canvas.height);
-    canvas.id = 'vtracer_temp_canvas';
-    tempSvg.style.position = 'fixed';
-    tempSvg.style.left = '-99999px';
-    canvas.style.position = 'fixed';
-    canvas.style.left = '-99999px';
-    document.body.appendChild(canvas);
-    document.body.appendChild(tempSvg);
-
-    const cleanup = (converter) => {
-      try { if (converter && typeof converter.free === 'function') converter.free(); } catch {}
-      canvas.remove();
-      tempSvg.remove();
-    };
-
-    try {
-      const ConverterClass = useBinary
-        ? vtracerModule.BinaryImageConverter
-        : vtracerModule.ColorImageConverter;
-
-      const converter = ConverterClass.new_with_string(JSON.stringify({
-        canvas_id: canvas.id,
-        svg_id: tempSvg.id,
-        ...params
-      }));
-
-      converter.init();
-
-      const tick = () => {
-        if (cancelRequested) {
-          cleanup(converter);
-          return reject(new Error('Dibatalkan'));
-        }
-        try {
-          const done = converter.tick();
-          if (!done) {
-            requestAnimationFrame(tick);
-          } else {
-            const svgOut = new XMLSerializer().serializeToString(tempSvg);
-            cleanup(converter);
-            if (!svgOut.includes('<path')) {
-              return reject(new Error('VTracer selesai tetapi tidak menghasilkan path SVG.'));
+      // Opsi A: VTracer WASM
+      if (vtracerModule && (vtracerModule.ColorImageConverter || vtracerModule.BinaryImageConverter)) {
+        const isBw = preset === 'bw' && Boolean(vtracerModule.BinaryImageConverter);
+        const params = isBw
+          ? {
+              mode: 'spline',
+              filter_speckle: filterSpeckle,
+              corner_threshold: cornerThreshold,
+              length_threshold: 4.0,
+              max_iterations: 10,
+              splice_threshold: 45,
+              path_precision: 2
             }
-            resolve(svgOut);
-          }
-        } catch (err) {
-          cleanup(converter);
-          console.error('VTracer tick error:', err);
-          reject(new Error(typeof err === 'string' ? err : (err?.message || 'WASM tick error')));
-        }
+          : {
+              mode: 'spline',
+              hierarchical: hierSelect.value,
+              filter_speckle: filterSpeckle,
+              color_precision: colorPrecision,
+              layer_difference: preset === 'photo' ? 16 : 32,
+              corner_threshold: cornerThreshold,
+              length_threshold: 4.0,
+              max_iterations: 10,
+              splice_threshold: 45,
+              path_precision: 2
+            };
+
+        return await runVTracerWasm(canvas, params, isBw);
+      }
+
+      // Opsi B: Clean-Vector Fallback (ImageTracerJS)
+      const numColors = preset === 'bw' ? 2 : (preset === 'photo' ? 40 : Math.min(32, Math.pow(2, Math.min(5, colorPrecision - 1))));
+      const options = {
+        viewbox: true,
+        desc: false,
+        strokewidth: 0.6,
+        linefilter: true,
+        rightangleenhance: false,
+        numberofcolors: numColors,
+        pathomit: Math.max(2, filterSpeckle * 2),
+        colorquantcycles: 4,
+        ltres: preset === 'poster' ? 0.5 : 1,
+        qtres: preset === 'poster' ? 0.5 : 1,
+        blurradius: preset === 'photo' ? 1 : 0
       };
 
-      tick();
-    } catch (err) {
-      cleanup(null);
-      console.error('VTracer init error:', err);
-      reject(new Error(typeof err === 'string' ? err : (err?.message || 'WASM init error')));
-    }
-  });
-}
-    // Wrapper standar untuk VTracer WebApp WASM
-    function runVTracerWasm(canvas, params) {
-      return new Promise((resolve, reject) => {
-        try {
-          const tempSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-          tempSvg.id = 'vtracer_temp_svg';
-          canvas.id = 'vtracer_temp_canvas';
-          tempSvg.style.display = 'none';
-          canvas.style.display = 'none';
-          document.body.appendChild(canvas);
-          document.body.appendChild(tempSvg);
+      if (preset === 'bw') {
+        options.colorsampling = 0;
+        options.pal = [
+          { r: 0, g: 0, b: 0, a: 255 },
+          { r: 255, g: 255, b: 255, a: 255 }
+        ];
+      }
 
-          const converter = vtracerModule.ColorImageConverter.new_with_string(JSON.stringify({
+      return window.ImageTracer.imagedataToSVG(imageData, options);
+    }
+
+    function runVTracerWasm(canvas, params, useBinary = false) {
+      return new Promise((resolve, reject) => {
+        const tempSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        tempSvg.id = 'vtracer_temp_svg';
+        tempSvg.setAttribute('width', String(canvas.width));
+        tempSvg.setAttribute('height', String(canvas.height));
+        canvas.id = 'vtracer_temp_canvas';
+
+        tempSvg.style.position = 'fixed';
+        tempSvg.style.left = '-99999px';
+        canvas.style.position = 'fixed';
+        canvas.style.left = '-99999px';
+
+        document.body.appendChild(canvas);
+        document.body.appendChild(tempSvg);
+
+        const cleanup = (converter) => {
+          try {
+            if (converter && typeof converter.free === 'function') converter.free();
+          } catch {}
+          canvas.remove();
+          tempSvg.remove();
+        };
+
+        try {
+          const ConverterClass = useBinary
+            ? vtracerModule.BinaryImageConverter
+            : vtracerModule.ColorImageConverter;
+
+          const converter = ConverterClass.new_with_string(JSON.stringify({
             canvas_id: canvas.id,
             svg_id: tempSvg.id,
             ...params
           }));
 
           converter.init();
+
           const tick = () => {
             if (cancelRequested) {
-              cleanup();
+              cleanup(converter);
               return reject(new Error('Dibatalkan'));
             }
-            const done = converter.tick();
-            if (!done) {
-              requestAnimationFrame(tick);
-            } else {
-              const svgOut = new XMLSerializer().serializeToString(tempSvg);
-              cleanup();
-              resolve(svgOut);
+            try {
+              const done = converter.tick();
+              if (!done) {
+                requestAnimationFrame(tick);
+              } else {
+                const svgOut = new XMLSerializer().serializeToString(tempSvg);
+                cleanup(converter);
+                if (!svgOut.includes('<path')) {
+                  return reject(new Error('VTracer selesai tetapi tidak menghasilkan path SVG.'));
+                }
+                resolve(svgOut);
+              }
+            } catch (err) {
+              cleanup(converter);
+              console.error('VTracer tick error:', err);
+              reject(new Error(typeof err === 'string' ? err : (err?.message || 'WASM tick error')));
             }
           };
 
-          const cleanup = () => {
-            canvas.remove();
-            tempSvg.remove();
-          };
           tick();
         } catch (err) {
-          reject(err);
+          cleanup(null);
+          console.error('VTracer init error:', err);
+          reject(new Error(typeof err === 'string' ? err : (err?.message || 'WASM init error')));
         }
       });
     }
@@ -683,15 +631,18 @@ function runVTracerWasm(canvas, params, useBinary = false) {
         while (i < tokens.length) {
           const cmd = tokens[i++];
           if (cmd === 'M') {
-            cx = parseFloat(tokens[i++]); cy = parseFloat(tokens[i++]);
+            cx = parseFloat(tokens[i++]);
+            cy = parseFloat(tokens[i++]);
             lines.push(`${fx(cx)} ${fy(cy)} moveto`);
           } else if (cmd === 'L') {
-            cx = parseFloat(tokens[i++]); cy = parseFloat(tokens[i++]);
+            cx = parseFloat(tokens[i++]);
+            cy = parseFloat(tokens[i++]);
             lines.push(`${fx(cx)} ${fy(cy)} lineto`);
           } else if (cmd === 'C') {
             const x1 = parseFloat(tokens[i++]), y1 = parseFloat(tokens[i++]);
             const x2 = parseFloat(tokens[i++]), y2 = parseFloat(tokens[i++]);
-            cx = parseFloat(tokens[i++]); cy = parseFloat(tokens[i++]);
+            cx = parseFloat(tokens[i++]);
+            cy = parseFloat(tokens[i++]);
             lines.push(`${fx(x1)} ${fy(y1)} ${fx(x2)} ${fy(y2)} ${fx(cx)} ${fy(cy)} curveto`);
           } else if (cmd === 'Q') {
             const qx = parseFloat(tokens[i++]), qy = parseFloat(tokens[i++]);
@@ -699,7 +650,8 @@ function runVTracerWasm(canvas, params, useBinary = false) {
             const c1x = cx + (2 / 3) * (qx - cx), c1y = cy + (2 / 3) * (qy - cy);
             const c2x = ex + (2 / 3) * (qx - ex), c2y = ey + (2 / 3) * (qy - ey);
             lines.push(`${fx(c1x)} ${fy(c1y)} ${fx(c2x)} ${fy(c2y)} ${fx(ex)} ${fy(ey)} curveto`);
-            cx = ex; cy = ey;
+            cx = ex;
+            cy = ey;
           } else if (cmd === 'Z' || cmd === 'z') {
             lines.push('closepath');
           }
@@ -715,6 +667,7 @@ function runVTracerWasm(canvas, params, useBinary = false) {
     function addFiles(fileList) {
       const images = Array.from(fileList).filter(f => f.type.startsWith('image/'));
       if (!images.length) return;
+
       for (const file of images) {
         queue.push({
           id: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
@@ -723,28 +676,34 @@ function runVTracerWasm(canvas, params, useBinary = false) {
           originalUrl: URL.createObjectURL(file),
           status: 'queued',
           error: null,
-          svg: null, eps: null,
-          svgUrl: null, epsUrl: null,
-          pathCount: 0, svgKB: 0, epsKB: 0,
-          origSize: '', targetSize: ''
+          svg: null,
+          eps: null,
+          svgUrl: null,
+          epsUrl: null,
+          pathCount: 0,
+          svgKB: 0,
+          epsKB: 0,
+          origSize: '',
+          targetSize: ''
         });
       }
+
       if (!selectedId && queue.length) selectedId = queue[0].id;
       renderAll();
     }
 
-    folderInput.addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
-    fileInput.addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
+    folderInput.addEventListener('change', (e) => { addFiles(e.target.files); e.target.value = ''; });
+    fileInput.addEventListener('change', (e) => { addFiles(e.target.files); e.target.value = ''; });
 
-    ['dragenter', 'dragover'].forEach(evt => dropZone.addEventListener(evt, e => {
+    ['dragenter', 'dragover'].forEach(evt => dropZone.addEventListener(evt, (e) => {
       e.preventDefault();
       dropZone.classList.add('border-purple-500', 'bg-purple-950/20');
     }));
-    ['dragleave', 'drop'].forEach(evt => dropZone.addEventListener(evt, e => {
+    ['dragleave', 'drop'].forEach(evt => dropZone.addEventListener(evt, (e) => {
       e.preventDefault();
       dropZone.classList.remove('border-purple-500', 'bg-purple-950/20');
     }));
-    dropZone.addEventListener('drop', e => addFiles(e.dataTransfer?.files || []));
+    dropZone.addEventListener('drop', (e) => addFiles(e.dataTransfer?.files || []));
 
     function loadImg(url) {
       return new Promise((res, rej) => {
@@ -777,7 +736,7 @@ function runVTracerWasm(canvas, params, useBinary = false) {
           const { canvas, imageData, w, h, origW, origH } = preprocessCanvas(img);
           item.origSize = `${origW}×${origH} px`;
 
-          const rawSvg = await runTraceEngine(canvas, imageData, w, h);
+          const rawSvg = await runTraceEngine(canvas, imageData);
           const { finalSvg, pathCount, targetW, targetH } = finalizeSvg(rawSvg, w, h, origW, origH);
 
           if (item.svgUrl) URL.revokeObjectURL(item.svgUrl);
@@ -796,7 +755,9 @@ function runVTracerWasm(canvas, params, useBinary = false) {
             item.epsUrl = URL.createObjectURL(epsBlob);
             item.epsKB = Math.max(1, Math.round(epsBlob.size / 1024));
           } else {
-            item.eps = null; item.epsUrl = null; item.epsKB = 0;
+            item.eps = null;
+            item.epsUrl = null;
+            item.epsKB = 0;
           }
 
           item.status = 'done';
@@ -804,6 +765,7 @@ function runVTracerWasm(canvas, params, useBinary = false) {
           item.status = cancelRequested ? 'queued' : 'fail';
           item.error = err?.message || 'Konversi gagal';
         }
+
         done++;
         updateProgress(done, targets.length, `Selesai: ${item.name}`);
         renderAll();
@@ -836,10 +798,13 @@ function runVTracerWasm(canvas, params, useBinary = false) {
     startBtn.addEventListener('click', () => processTargets(queue.filter(i => i.status === 'queued')));
     retryBtn.addEventListener('click', () => {
       const failed = queue.filter(i => i.status === 'fail');
-      failed.forEach(i => i.status = 'queued');
+      failed.forEach(i => { i.status = 'queued'; });
       processTargets(failed);
     });
-    cancelBtn.addEventListener('click', () => { cancelRequested = true; setStatusBadge('MEMBATALKAN…', 'amber'); });
+    cancelBtn.addEventListener('click', () => {
+      cancelRequested = true;
+      setStatusBadge('MEMBATALKAN…', 'amber');
+    });
     clearBtn.addEventListener('click', () => {
       if (isProcessing) return;
       queue.forEach(i => {
@@ -847,7 +812,8 @@ function runVTracerWasm(canvas, params, useBinary = false) {
         if (i.svgUrl) URL.revokeObjectURL(i.svgUrl);
         if (i.epsUrl) URL.revokeObjectURL(i.epsUrl);
       });
-      queue = []; selectedId = null;
+      queue = [];
+      selectedId = null;
       progressWrap.classList.add('hidden');
       setStatusBadge('SIAP', 'slate');
       renderAll();
@@ -889,8 +855,11 @@ function runVTracerWasm(canvas, params, useBinary = false) {
 
     function triggerDownload(url, filename, revoke = false) {
       const a = document.createElement('a');
-      a.href = url; a.download = filename;
-      document.body.appendChild(a); a.click(); a.remove();
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
       if (revoke) setTimeout(() => URL.revokeObjectURL(url), 5000);
     }
 
@@ -941,7 +910,7 @@ function runVTracerWasm(canvas, params, useBinary = false) {
         <div data-id="${item.id}" class="activity-row py-2.5 px-2.5 flex items-center justify-between gap-3 cursor-pointer rounded-lg transition ${item.id === selectedId ? 'bg-purple-950/40 border border-purple-800/60' : 'hover:bg-slate-800/60'}">
           <div class="min-w-0">
             <div class="text-xs font-medium text-slate-200 truncate">${item.name.replace(/</g, '&lt;')}</div>
-            <div class="text-[11px] text-slate-500 truncate">${item.status === 'done' ? `${item.pathCount} path • SVG ${item.svgKB} KB` : (item.error || 'Menunggu')}</div>
+            <div class="text-[11px] ${item.status === 'fail' ? 'text-rose-400' : 'text-slate-500'} truncate">${item.status === 'done' ? `${item.pathCount} path • SVG ${item.svgKB} KB` : (item.error || 'Menunggu')}</div>
           </div>
           <div class="shrink-0">${badges[item.status]}</div>
         </div>
@@ -981,7 +950,9 @@ function runVTracerWasm(canvas, params, useBinary = false) {
       } else {
         vecImg.classList.add('hidden');
         vecPlaceholder.classList.remove('hidden');
-        vecPlaceholder.textContent = item.status === 'processing' ? 'Sedang memproses…' : 'Belum dikonversi.';
+        vecPlaceholder.textContent = item.status === 'processing'
+          ? 'Sedang memproses…'
+          : (item.status === 'fail' ? `Gagal: ${item.error}` : 'Belum dikonversi.');
         vecMeta.textContent = '';
         downloadSvgBtn.classList.add('hidden');
         downloadEpsBtn.classList.add('hidden');
@@ -992,7 +963,8 @@ function runVTracerWasm(canvas, params, useBinary = false) {
     function applyLens(lens, imgEl, nx, ny, zoom) {
       const r = imgEl.getBoundingClientRect();
       if (!r.width || !r.height) return;
-      const cx = nx * r.width, cy = ny * r.height;
+      const cx = nx * r.width;
+      const cy = ny * r.height;
       lens.style.display = 'block';
       lens.style.left = `${cx - LENS_SIZE / 2}px`;
       lens.style.top = `${cy - LENS_SIZE / 2}px`;
@@ -1002,7 +974,7 @@ function runVTracerWasm(canvas, params, useBinary = false) {
     }
 
     [origWrap, vecWrap].forEach(wrap => {
-      wrap.addEventListener('mousemove', e => {
+      wrap.addEventListener('mousemove', (e) => {
         const srcImg = wrap === origWrap ? origImg : vecImg;
         if (srcImg.classList.contains('hidden') || !srcImg.src) return;
         const r = srcImg.getBoundingClientRect();
