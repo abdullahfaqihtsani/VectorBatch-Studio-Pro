@@ -437,13 +437,14 @@
       if (vtracerModule && vtracerModule.ColorImageConverter) {
         return await runVTracerWasm(canvas, {
           clustering_mode: preset === 'bw' ? 'binary' : 'color',
-          clustering_hierarchical: hierSelect.value,
+          hierarchical: hierSelect.value,
           filter_speckle: filterSpeckle,
           color_precision: colorPrecision,
           layer_difference: preset === 'photo' ? 16 : 32,
           mode: 'spline',
           corner_threshold: cornerThreshold,
           length_threshold: 4.0,
+          max_iterations: 10,
           splice_threshold: 45,
           path_precision: 2
         });
