@@ -1,0 +1,42 @@
+name: Build VTracer WASM
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository Anda
+        uses: actions/checkout@v4
+
+      - name: Install Rust & target WASM
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Install wasm-pack
+        run: curl https://rustwasm.github.io/wasm-pack/installer/init.sh -sSf | sh
+
+      - name: Clone & Build VTracer WebApp
+        run: |
+          git clone --depth 1 https://github.com/visioncortex/vtracer.git /tmp/vtracer
+          cd /tmp/vtracer/webapp
+          wasm-pack build --target web --release
+
+      - name: Salin hasil WASM ke folder vtracer/
+        run: |
+          mkdir -p vtracer
+          cp /tmp/vtracer/webapp/pkg/vtracer_webapp.js vtracer/
+          cp /tmp/vtracer/webapp/pkg/vtracer_webapp_bg.wasm vtracer/
+
+      - name: Commit & Push ke Repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add vtracer/vtracer_webapp.js vtracer/vtracer_webapp_bg.wasm
+          git diff --staged --quiet || git commit -m "Add VTracer WASM build"
+          git push
