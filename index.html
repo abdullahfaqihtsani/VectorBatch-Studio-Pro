@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VectorBatch Studio Pro — SVG & EPS Web Converter</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/imagetracerjs@1.2.6/imagetracer_v1.2.6.min.js"></script>
+  <style>
+    .checkerboard {
+      background-color: #0f172a;
+      background-image:
+        linear-gradient(45deg, #1e293b 25%, transparent 25%),
+        linear-gradient(-45deg, #1e293b 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #1e293b 75%),
+        linear-gradient(-45deg, transparent 75%, #1e293b 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+    .magnifier-lens {
+      position: absolute;
+      width: 150px;
+      height: 150px;
+      border-radius: 9999px;
+      border: 2px solid #a855f7;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.75), inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+      pointer-events: none;
+      background-repeat: no-repeat;
+      display: none;
+      z-index: 20;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #7e22ce; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-purple-600 selection:text-white">
+
+  <!-- Header -->
+  <header class="border-b border-slate-800 bg-slate-950/90 backdrop-blur px-6 py-4 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-purple-600/20 border border-purple-500/40 flex items-center justify-center text-purple-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l7-7 3 3-7 7-3-3z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M2 2l7.586 7.586"/>
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="font-bold tracking-wide text-purple-400">VECTORBATCH STUDIO PRO</span>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800">SVG + EPS • TANPA SERVER</span>
+        </div>
+        <div class="text-xs text-slate-400">Batch Raster ke Vektor • Web Worker Engine • Kaca Pembesar Sinkron</div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <span id="engineBadge" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 text-slate-400">
+        Engine: Auto
+      </span>
+      <span id="statusBadge" class="text-xs font-semibold px-3 py-1 rounded-full bg-slate-900 border border-slate-700 text-slate-300">
+        SIAP
+      </span>
+    </div>
+  </header>
+
+  <!-- Main Layout -->
+  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 p-6 max-w-[1600px] w-full mx-auto">
+
+    <!-- Panel Kiri: Kontrol -->
+    <section class="lg:col-span-4 space-y-5 bg-slate-900/80 border border-slate-800 rounded-xl p-5 h-fit">
+
+      <!-- 01 Sumber Gambar -->
+      <div>
+        <h2 class="text-xs font-bold uppercase tracking-wider text-purple-300 mb-2.5">01 • Sumber Gambar</h2>
+        <div id="dropZone" class="border-2 border-dashed border-slate-700 hover:border-purple-500 rounded-xl p-5 text-center transition bg-slate-950/60">
+          <p class="text-sm font-medium text-slate-200 mb-1">Seret & lepas gambar atau folder</p>
+          <p class="text-xs text-slate-400 mb-4">Mendukung PNG, JPG, WEBP (batch & folder rekursif)</p>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="cursor-pointer bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium py-2 px-3 rounded-lg transition border border-slate-700">
+              Pilih Folder…
+              <input id="folderInput" type="file" accept="image/*" webkitdirectory directory multiple class="hidden" />
+            </label>
+            <label class="cursor-pointer bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 text-xs font-medium py-2 px-3 rounded-lg transition border border-purple-500/40">
+              Pilih Gambar…
+              <input id="fileInput" type="file" accept="image/*" multiple class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- 02 Pengaturan -->
+      <div class="space-y-3 pt-2 border-t border-slate-800">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-purple-300">02 • Pengaturan Konversi</h2>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="modeSelect" class="block text-xs text-slate-400 mb-1">Mode Preset</label>
+            <select id="modeSelect" class="w-full bg-slate-950 border border-slate-700 focus:border-purple-500 focus:outline-none rounded-lg px-3 py-2 text-sm text-slate-100">
+              <option value="auto">Otomatis</option>
+              <option value="color">Warna (Flat/Logo)</option>
+              <option value="photo">Foto (Detail)</option>
+              <option value="bw">Hitam-putih</option>
+            </select>
+          </div>
+          <div>
+            <label for="boardSelect" class="block text-xs text-slate-400 mb-1">Papan Hasil</label>
+            <select id="boardSelect" class="w-full bg-slate-950 border border-slate-700 focus:border-purple-500 focus:outline-none rounded-lg px-3 py-2 text-sm text-slate-100">
+              <option value="16mp" selected>16 MP (Microstock)</option>
+              <option value="4mp">4 MP (Standar)</option>
+              <option value="orig">Ukuran Asli</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="formatSelect" class="block text-xs text-slate-400 mb-1">Format Output</label>
+            <select id="formatSelect" class="w-full bg-slate-950 border border-slate-700 focus:border-purple-500 focus:outline-none rounded-lg px-3 py-2 text-sm text-slate-100">
+              <option value="both" selected>SVG + EPS</option>
+              <option value="svg">SVG Saja</option>
+              <option value="eps">EPS Saja</option>
+            </select>
+          </div>
+          <label class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 cursor-pointer self-end h-[38px]">
+            <input id="removeBgCheck" type="checkbox" checked class="accent-purple-500 w-4 h-4 rounded" />
+            <span class="text-xs text-slate-300 select-none">Hapus BG Putih</span>
+          </label>
+        </div>
+
+        <!-- Pengaturan Lanjutan -->
+        <details class="bg-slate-950/70 border border-slate-800 rounded-lg p-3">
+          <summary class="text-xs font-semibold text-purple-300 cursor-pointer select-none">Pengaturan Lanjutan</summary>
+          <div class="space-y-3 mt-3 pt-3 border-t border-slate-800">
+            <div>
+              <div class="flex justify-between text-xs text-slate-400 mb-1">
+                <span>Resolusi Tracing Internal</span>
+                <span id="traceResLabel" class="text-purple-300 font-medium">1024 px</span>
+              </div>
+              <input id="traceResSlider" type="range" min="512" max="1600" step="128" value="1024" class="w-full accent-purple-500 cursor-pointer" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs text-slate-400 mb-1">
+                <span>Jumlah Warna Maksimal</span>
+                <span id="colorsLabel" class="text-purple-300 font-medium">24</span>
+              </div>
+              <input id="colorsSlider" type="range" min="2" max="64" step="2" value="24" class="w-full accent-purple-500 cursor-pointer" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs text-slate-400 mb-1">
+                <span>Filter Noise (Path Omit)</span>
+                <span id="noiseLabel" class="text-purple-300 font-medium">6 px</span>
+              </div>
+              <input id="noiseSlider" type="range" min="0" max="24" step="2" value="6" class="w-full accent-purple-500 cursor-pointer" />
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- 03 Proses -->
+      <div class="space-y-2.5 pt-2 border-t border-slate-800">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-purple-300">03 • Proses Batch</h2>
+
+        <button id="startBtn" disabled class="w-full bg-purple-600 hover:bg-purple-500 disabled:bg-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed text-white font-semibold py-2.5 rounded-lg text-sm transition shadow-lg shadow-purple-950/40">
+          Mulai Convert
+        </button>
+
+        <div id="progressWrap" class="hidden space-y-1">
+          <div class="flex justify-between text-[11px] text-slate-400">
+            <span id="progressText" class="truncate max-w-[75%]">Memproses…</span>
+            <span id="progressPct">0%</span>
+          </div>
+          <div class="w-full bg-slate-950 h-2 rounded-full overflow-hidden border border-slate-800">
+            <div id="progressBar" class="bg-purple-500 h-full w-0 transition-all duration-200"></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button id="retryBtn" disabled class="bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed py-2 rounded-lg text-xs font-medium transition">
+            Ulangi yang Gagal
+          </button>
+          <button id="cancelBtn" disabled class="bg-slate-800 hover:bg-rose-900/70 hover:text-rose-200 disabled:opacity-40 disabled:cursor-not-allowed py-2 rounded-lg text-xs font-medium transition">
+            Batalkan
+          </button>
+          <button id="zipBtn" disabled class="bg-emerald-700/80 hover:bg-emerald-600 disabled:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed py-2 rounded-lg text-xs font-semibold text-white transition">
+            Unduh Semua (ZIP)
+          </button>
+          <button id="clearBtn" disabled class="bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed py-2 rounded-lg text-xs font-medium transition">
+            Bersihkan Daftar
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Panel Kanan: Statistik, Pratinjau, Aktivitas -->
+    <section class="lg:col-span-8 space-y-5">
+
+      <!-- Statistik -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
+          <div class="text-[11px] font-semibold tracking-wider text-slate-400">TOTAL</div>
+          <div id="statTotal" class="text-2xl font-bold mt-0.5">0</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
+          <div class="text-[11px] font-semibold tracking-wider text-emerald-400">SELESAI</div>
+          <div id="statDone" class="text-2xl font-bold mt-0.5 text-emerald-300">0</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
+          <div class="text-[11px] font-semibold tracking-wider text-rose-400">GAGAL</div>
+          <div id="statFail" class="text-2xl font-bold mt-0.5 text-rose-300">0</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
+          <div class="text-[11px] font-semibold tracking-wider text-amber-400">ANTRE</div>
+          <div id="statQueue" class="text-2xl font-bold mt-0.5 text-amber-300">0</div>
+        </div>
+      </div>
+
+      <!-- Pratinjau & Kaca Pembesar -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-100">Pratinjau & Kaca Pembesar Sinkron</h2>
+            <p id="previewSubtitle" class="text-xs text-slate-400">Geser kursor di atas gambar untuk membandingkan detail asli vs. vektor.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="zoomSelect" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-300">
+              <option value="2.5">Zoom 2.5×</option>
+              <option value="4" selected>Zoom 4×</option>
+              <option value="6">Zoom 6×</option>
+            </select>
+            <button id="downloadSvgBtn" class="hidden text-xs bg-purple-600 hover:bg-purple-500 text-white px-2.5 py-1.5 rounded-lg font-medium transition">
+              SVG
+            </button>
+            <button id="downloadEpsBtn" class="hidden text-xs bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-1.5 rounded-lg font-medium transition">
+              EPS
+            </button>
+          </div>
+        </div>
+
+        <div id="previewEmpty" class="h-72 rounded-lg border border-slate-800 bg-slate-950 flex flex-col items-center justify-center text-sm text-slate-500 gap-1">
+          <span>Belum ada berkas dipilih.</span>
+          <span class="text-xs text-slate-600">Klik salah satu berkas di daftar aktivitas di bawah.</span>
+        </div>
+
+        <div id="previewCompare" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs text-slate-400">
+              <span class="font-medium text-slate-300">Asli (Raster)</span>
+              <span id="origMeta"></span>
+            </div>
+            <div class="h-72 rounded-lg border border-slate-800 checkerboard flex items-center justify-center p-2 overflow-hidden">
+              <div id="origWrap" class="relative inline-block max-w-full max-h-full cursor-crosshair">
+                <img id="origImg" alt="Asli" class="max-h-64 max-w-full block select-none object-contain" />
+                <div id="origLens" class="magnifier-lens"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs text-slate-400">
+              <span class="font-medium text-purple-300">Hasil Vektor</span>
+              <span id="vecMeta"></span>
+            </div>
+            <div class="h-72 rounded-lg border border-slate-800 checkerboard flex items-center justify-center p-2 overflow-hidden">
+              <div id="vecWrap" class="relative inline-block max-w-full max-h-full cursor-crosshair">
+                <img id="vecImg" alt="Vektor SVG" class="max-h-64 max-w-full block select-none object-contain hidden" />
+                <div id="vecPlaceholder" class="text-xs text-slate-500 px-4 text-center">Belum dikonversi.</div>
+                <div id="vecLens" class="magnifier-lens"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Daftar Aktivitas -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm font-semibold">Aktivitas</h2>
+          <div id="filterTabs" class="flex gap-1.5 text-xs">
+            <button data-filter="all" class="filter-btn px-3 py-1 rounded-lg bg-purple-600 text-white font-medium">Semua</button>
+            <button data-filter="done" class="filter-btn px-3 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700">Selesai</button>
+            <button data-filter="fail" class="filter-btn px-3 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700">Gagal</button>
+          </div>
+        </div>
+        <div id="activityList" class="max-h-72 overflow-y-auto divide-y divide-slate-800/80 text-sm text-slate-400">
+          <div class="py-6 text-center text-xs text-slate-500">Antrean kosong. Tambahkan gambar untuk memulai.</div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    // ====== STATE ======
+    let queue = [];
+    let selectedId = null;
+    let currentFilter = 'all';
+    let isProcessing = false;
+    let cancelRequested = false;
+    let runId = 0;
+    let activeWorker = null;
+
+    // ====== DOM ======
+    const dropZone = document.getElementById('dropZone');
+    const folderInput = document.getElementById('folderInput');
+    const fileInput = document.getElementById('fileInput');
+    const modeSelect = document.getElementById('modeSelect');
+    const boardSelect = document.getElementById('boardSelect');
+    const formatSelect = document.getElementById('formatSelect');
+    const removeBgCheck = document.getElementById('removeBgCheck');
+
+    const traceResSlider = document.getElementById('traceResSlider');
+    const traceResLabel = document.getElementById('traceResLabel');
+    const colorsSlider = document.getElementById('colorsSlider');
+    const colorsLabel = document.getElementById('colorsLabel');
+    const noiseSlider = document.getElementById('noiseSlider');
+    const noiseLabel = document.getElementById('noiseLabel');
+
+    const startBtn = document.getElementById('startBtn');
+    const retryBtn = document.getElementById('retryBtn');
+    const cancelBtn = document.getElementById('cancelBtn');
+    const zipBtn = document.getElementById('zipBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const statusBadge = document.getElementById('statusBadge');
+    const engineBadge = document.getElementById('engineBadge');
+
+    const progressWrap = document.getElementById('progressWrap');
+    const progressText = document.getElementById('progressText');
+    const progressPct = document.getElementById('progressPct');
+    const progressBar = document.getElementById('progressBar');
+
+    const statTotal = document.getElementById('statTotal');
+    const statDone = document.getElementById('statDone');
+    const statFail = document.getElementById('statFail');
+    const statQueue = document.getElementById('statQueue');
+    const activityList = document.getElementById('activityList');
+
+    const previewEmpty = document.getElementById('previewEmpty');
+    const previewCompare = document.getElementById('previewCompare');
+    const previewSubtitle = document.getElementById('previewSubtitle');
+    const zoomSelect = document.getElementById('zoomSelect');
+    const downloadSvgBtn = document.getElementById('downloadSvgBtn');
+    const downloadEpsBtn = document.getElementById('downloadEpsBtn');
+    const origWrap = document.getElementById('origWrap');
+    const vecWrap = document.getElementById('vecWrap');
+    const origImg = document.getElementById('origImg');
+    const vecImg = document.getElementById('vecImg');
+    const vecPlaceholder = document.getElementById('vecPlaceholder');
+    const origLens = document.getElementById('origLens');
+    const vecLens = document.getElementById('vecLens');
+    const origMeta = document.getElementById('origMeta');
+    const vecMeta = document.getElementById('vecMeta');
+
+    // ====== SINKRONISASI PRESET & SLIDER ======
+    modeSelect.addEventListener('change', () => {
+      const presetMap = {
+        auto: { colors: 24, noise: 6 },
+        color: { colors: 16, noise: 4 },
+        photo: { colors: 48, noise: 6 },
+        bw: { colors: 2, noise: 4 }
+      };
+      const p = presetMap[modeSelect.value] || presetMap.auto;
+      colorsSlider.value = p.colors;
+      colorsLabel.textContent = p.colors;
+      noiseSlider.value = p.noise;
+      noiseLabel.textContent = `${p.noise} px`;
+    });
+
+    traceResSlider.addEventListener('input', () => traceResLabel.textContent = `${traceResSlider.value} px`);
+    colorsSlider.addEventListener('input', () => colorsLabel.textContent = colorsSlider.value);
+    noiseSlider.addEventListener('input', () => noiseLabel.textContent = `${noiseSlider.value} px`);
+
+    function buildTracerOptions() {
+      const mode = modeSelect.value;
+      const numColors = parseInt(colorsSlider.value, 10) || 24;
+      const pathomit = parseInt(noiseSlider.value, 10) || 6;
+
+      const base = {
+        viewbox: true,
+        desc: false,
+        strokewidth: 0,
+        linefilter: true,
+        rightangleenhance: false,
+        numberofcolors: numColors,
+        pathomit,
+        colorquantcycles: 3,
+        ltres: mode === 'color' || mode === 'bw' ? 0.5 : 1,
+        qtres: mode === 'color' || mode === 'bw' ? 0.5 : 1,
+        blurradius: mode === 'photo' ? 1 : 0
+      };
+
+      if (mode === 'bw') {
+        base.colorsampling = 0;
+        base.numberofcolors = 2;
+        base.pal = [
+          { r: 0, g: 0, b: 0, a: 255 },
+          { r: 255, g: 255, b: 255, a: 255 }
+        ];
+      }
+      return base;
+    }
+
+    // ====== WEB WORKER (ANTI-FREEZE) ======
+    const workerCode = `
+      importScripts('https://cdn.jsdelivr.net/npm/imagetracerjs@1.2.6/imagetracer_v1.2.6.min.js');
+      self.onmessage = function(e) {
+        try {
+          const { imageData, options } = e.data;
+          const svg = ImageTracer.imagedataToSVG(imageData, options);
+          self.postMessage({ ok: true, svg });
+        } catch (err) {
+          self.postMessage({ ok: false, error: err.message || 'Worker error' });
+        }
+      };
+    `;
+
+    function traceWithWorker(imageData, options) {
+      return new Promise((resolve, reject) => {
+        try {
+          const blob = new Blob([workerCode], { type: 'application/javascript' });
+          const url = URL.createObjectURL(blob);
+          const worker = new Worker(url);
+          activeWorker = worker;
+
+          worker.onmessage = (e) => {
+            URL.revokeObjectURL(url);
+            worker.terminate();
+            activeWorker = null;
+            engineBadge.textContent = 'Engine: Web Worker';
+            if (e.data.ok) resolve(e.data.svg);
+            else reject(new Error(e.data.error));
+          };
+
+          worker.onerror = () => {
+            URL.revokeObjectURL(url);
+            worker.terminate();
+            activeWorker = null;
+            // Fallback ke main thread (misal jika dibuka lewat file://)
+            engineBadge.textContent = 'Engine: Main Thread';
+            try {
+              resolve(ImageTracer.imagedataToSVG(imageData, options));
+            } catch (err) {
+              reject(err);
+            }
+          };
+
+          worker.postMessage({ imageData, options });
+        } catch {
+          engineBadge.textContent = 'Engine: Main Thread';
+          try {
+            resolve(ImageTracer.imagedataToSVG(imageData, options));
+          } catch (err) {
+            reject(err);
+          }
+        }
+      });
+    }
+
+    // ====== KONVERTER SVG PATH KE EPS (POSTSCRIPT EPSF-3.0) ======
+    function svgToEps(svgString, traceW, traceH, targetW, targetH) {
+      const sx = targetW / traceW;
+      const sy = targetH / traceH;
+      const fy = (y) => (targetH - y * sy).toFixed(2);
+      const fx = (x) => (x * sx).toFixed(2);
+
+      const lines = [
+        '%!PS-Adobe-3.0 EPSF-3.0',
+        `%%BoundingBox: 0 0 ${Math.ceil(targetW)} ${Math.ceil(targetH)}`,
+        `%%HiResBoundingBox: 0 0 ${targetW.toFixed(2)} ${targetH.toFixed(2)}`,
+        '%%Creator: VectorBatch Studio Pro',
+        '%%LanguageLevel: 2',
+        '%%Pages: 1',
+        '%%EndComments',
+        'gsave'
+      ];
+
+      const pathRegex = /<path\b[^>]*>/gi;
+      const matches = svgString.match(pathRegex) || [];
+
+      for (const tag of matches) {
+        const opMatch = tag.match(/opacity="([^"]+)"/i);
+        if (opMatch && parseFloat(opMatch[1]) <= 0.01) continue;
+
+        const fillMatch = tag.match(/fill="rgb\((\d+),(\d+),(\d+)\)"/i);
+        if (!fillMatch) continue;
+
+        const dMatch = tag.match(/d="([^"]+)"/i);
+        if (!dMatch) continue;
+
+        const r = (parseInt(fillMatch[1], 10) / 255).toFixed(4);
+        const g = (parseInt(fillMatch[2], 10) / 255).toFixed(4);
+        const b = (parseInt(fillMatch[3], 10) / 255).toFixed(4);
+
+        const tokens = dMatch[1].match(/[MLQZ]|-?\d*\.?\d+/gi);
+        if (!tokens) continue;
+
+        lines.push(`${r} ${g} ${b} setrgbcolor`);
+        lines.push('newpath');
+
+        let i = 0;
+        let curX = 0, curY = 0;
+
+        while (i < tokens.length) {
+          const cmd = tokens[i++];
+          if (cmd === 'M') {
+            curX = parseFloat(tokens[i++]);
+            curY = parseFloat(tokens[i++]);
+            lines.push(`${fx(curX)} ${fy(curY)} moveto`);
+          } else if (cmd === 'L') {
+            curX = parseFloat(tokens[i++]);
+            curY = parseFloat(tokens[i++]);
+            lines.push(`${fx(curX)} ${fy(curY)} lineto`);
+          } else if (cmd === 'Q') {
+            const qx = parseFloat(tokens[i++]);
+            const qy = parseFloat(tokens[i++]);
+            const ex = parseFloat(tokens[i++]);
+            const ey = parseFloat(tokens[i++]);
+            // Konversi kurva Kuadratik (SVG) ke Kubik (PostScript)
+            const c1x = curX + (2 / 3) * (qx - curX);
+            const c1y = curY + (2 / 3) * (qy - curY);
+            const c2x = ex + (2 / 3) * (qx - ex);
+            const c2y = ey + (2 / 3) * (qy - ey);
+            lines.push(`${fx(c1x)} ${fy(c1y)} ${fx(c2x)} ${fy(c2y)} ${fx(ex)} ${fy(ey)} curveto`);
+            curX = ex;
+            curY = ey;
+          } else if (cmd === 'Z') {
+            lines.push('closepath');
+          }
+        }
+        lines.push('fill');
+      }
+
+      lines.push('grestore');
+      lines.push('%%EOF');
+      return lines.join('\n');
+    }
+
+    // ====== FILTER BACKGROUND PUTIH / TRANSPARAN ======
+    function cleanSvgPaths(svgString, removeWhiteBg) {
+      let pathCount = 0;
+      const cleaned = svgString.replace(/<path\b[^>]*>/gi, (tag) => {
+        const opMatch = tag.match(/opacity="([^"]+)"/i);
+        if (opMatch && parseFloat(opMatch[1]) <= 0.05) return '';
+
+        if (removeWhiteBg) {
+          const fillMatch = tag.match(/fill="rgb\((\d+),(\d+),(\d+)\)"/i);
+          if (fillMatch) {
+            const r = parseInt(fillMatch[1], 10);
+            const g = parseInt(fillMatch[2], 10);
+            const b = parseInt(fillMatch[3], 10);
+            if (r >= 248 && g >= 248 && b >= 248) return '';
+          }
+        }
+        pathCount++;
+        return tag;
+      });
+      return { svg: cleaned, pathCount };
+    }
+
+    // ====== INPUT BERKAS & DRAG-AND-DROP REKURSIF ======
+    async function extractDroppedFiles(dataTransfer) {
+      const files = [];
+      const items = dataTransfer.items ? Array.from(dataTransfer.items) : [];
+
+      if (items.length && items[0].webkitGetAsEntry) {
+        const readEntry = (entry) => new Promise((resolve) => {
+          if (entry.isFile) {
+            entry.file(f => { files.push(f); resolve(); }, () => resolve());
+          } else if (entry.isDirectory) {
+            const reader = entry.createReader();
+            const readBatch = () => {
+              reader.readEntries(async (entries) => {
+                if (!entries.length) return resolve();
+                for (const ent of entries) await readEntry(ent);
+                readBatch();
+              }, () => resolve());
+            };
+            readBatch();
+          } else {
+            resolve();
+          }
+        });
+
+        for (const item of items) {
+          const entry = item.webkitGetAsEntry();
+          if (entry) await readEntry(entry);
+        }
+        return files;
+      }
+      return Array.from(dataTransfer.files || []);
+    }
+
+    function addFiles(fileList) {
+      const images = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+      if (!images.length) return;
+
+      for (const file of images) {
+        const id = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+        const baseName = file.name.replace(/\.[^/.]+$/, '');
+        queue.push({
+          id,
+          name: file.name,
+          baseName,
+          file,
+          originalUrl: URL.createObjectURL(file),
+          status: 'queued',
+          error: null,
+          svg: null,
+          eps: null,
+          svgUrl: null,
+          epsUrl: null,
+          pathCount: 0,
+          svgKB: 0,
+          epsKB: 0,
+          origSize: null,
+          targetSize: null
+        });
+      }
+
+      if (!selectedId && queue.length > 0) selectedId = queue[0].id;
+      renderAll();
+    }
+
+    folderInput.addEventListener('change', (e) => { addFiles(e.target.files); e.target.value = ''; });
+    fileInput.addEventListener('change', (e) => { addFiles(e.target.files); e.target.value = ''; });
+
+    ['dragenter', 'dragover'].forEach(evt => {
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropZone.classList.add('border-purple-500', 'bg-purple-950/20');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach(evt => {
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('border-purple-500', 'bg-purple-950/20');
+      });
+    });
+
+    dropZone.addEventListener('drop', async (e) => {
+      const dropped = await extractDroppedFiles(e.dataTransfer);
+      addFiles(dropped);
+    });
+
+    // ====== PROSES KONVERSI ======
+    function loadImageFromUrl(url) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('Gagal memuat berkas gambar.'));
+        img.src = url;
+      });
+    }
+
+    async function convertItem(item) {
+      const img = await loadImageFromUrl(item.originalUrl);
+      const origW = img.naturalWidth;
+      const origH = img.naturalHeight;
+      item.origSize = `${origW}×${origH} px`;
+
+      const maxTraceDim = parseInt(traceResSlider.value, 10) || 1024;
+      const scale = Math.min(1, maxTraceDim / Math.max(origW, origH));
+      const traceW = Math.max(1, Math.round(origW * scale));
+      const traceH = Math.max(1, Math.round(origH * scale));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = traceW;
+      canvas.height = traceH;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, traceW, traceH);
+
+      const imageData = ctx.getImageData(0, 0, traceW, traceH);
+      const options = buildTracerOptions();
+      let rawSvg = await traceWithWorker(imageData, options);
+
+      // Hitung ukuran papan target
+      let targetW = origW;
+      let targetH = origH;
+      const board = boardSelect.value;
+      if (board === '16mp' || board === '4mp') {
+        const targetArea = board === '16mp' ? 16000000 : 4000000;
+        const ratio = origW / origH;
+        targetH = Math.round(Math.sqrt(targetArea / ratio));
+        targetW = Math.round(targetH * ratio);
+      }
+      item.targetSize = `${targetW}×${targetH} px`;
+
+      // Bersihkan path transparan / background putih
+      const { svg: cleanedSvg, pathCount } = cleanSvgPaths(rawSvg, removeBgCheck.checked);
+      item.pathCount = pathCount;
+
+      const finalSvg = cleanedSvg.replace(
+        /<svg[^>]*>/i,
+        `<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="${targetW}" height="${targetH}" viewBox="0 0 ${traceW} ${traceH}">`
+      );
+
+      // Buat SVG Blob
+      if (item.svgUrl) URL.revokeObjectURL(item.svgUrl);
+      const svgBlob = new Blob([finalSvg], { type: 'image/svg+xml;charset=utf-8' });
+      item.svg = finalSvg;
+      item.svgUrl = URL.createObjectURL(svgBlob);
+      item.svgKB = Math.max(1, Math.round(svgBlob.size / 1024));
+
+      // Buat EPS Blob jika dipilih
+      if (item.epsUrl) URL.revokeObjectURL(item.epsUrl);
+      if (formatSelect.value === 'both' || formatSelect.value === 'eps') {
+        const epsString = svgToEps(finalSvg, traceW, traceH, targetW, targetH);
+        const epsBlob = new Blob([epsString], { type: 'application/postscript' });
+        item.eps = epsString;
+        item.epsUrl = URL.createObjectURL(epsBlob);
+        item.epsKB = Math.max(1, Math.round(epsBlob.size / 1024));
+      } else {
+        item.eps = null;
+        item.epsUrl = null;
+        item.epsKB = 0;
+      }
+    }
+
+    async function processTargets(targets) {
+      if (!targets.length || isProcessing) return;
+
+      isProcessing = true;
+      cancelRequested = false;
+      const activeRunId = ++runId;
+
+      progressWrap.classList.remove('hidden');
+      setStatusBadge('MEMPROSES…', 'purple');
+      renderButtons();
+
+      let doneCount = 0;
+
+      for (const item of targets) {
+        if (cancelRequested || activeRunId !== runId) break;
+
+        item.status = 'processing';
+        item.error = null;
+        updateProgress(doneCount, targets.length, `Memproses: ${item.name}`);
+        renderAll();
+
+        try {
+          await convertItem(item);
+          if (cancelRequested || activeRunId !== runId) {
+            item.status = 'queued';
+            break;
+          }
+          item.status = 'done';
+        } catch (err) {
+          if (cancelRequested) {
+            item.status = 'queued';
+            break;
+          }
+          item.status = 'fail';
+          item.error = err?.message || 'Konversi gagal';
+        }
+
+        doneCount++;
+        updateProgress(doneCount, targets.length, `Selesai: ${item.name}`);
+        renderAll();
+      }
+
+      isProcessing = false;
+      setStatusBadge(cancelRequested ? 'DIBATALKAN' : 'SELESAI', cancelRequested ? 'amber' : 'emerald');
+      renderAll();
+    }
+
+    function updateProgress(done, total, label) {
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      progressText.textContent = label;
+      progressPct.textContent = `${pct}%`;
+      progressBar.style.width = `${pct}%`;
+    }
+
+    function setStatusBadge(text, color = 'slate') {
+      const styles = {
+        slate: 'bg-slate-900 border-slate-700 text-slate-300',
+        purple: 'bg-purple-950 border-purple-700 text-purple-300',
+        emerald: 'bg-emerald-950 border-emerald-700 text-emerald-300',
+        amber: 'bg-amber-950 border-amber-700 text-amber-300'
+      };
+      statusBadge.className = `text-xs font-semibold px-3 py-1 rounded-full border ${styles[color] || styles.slate}`;
+      statusBadge.textContent = text;
+    }
+
+    // ====== TOMBOL AKSI ======
+    startBtn.addEventListener('click', () => {
+      processTargets(queue.filter(i => i.status === 'queued'));
+    });
+
+    retryBtn.addEventListener('click', () => {
+      const failed = queue.filter(i => i.status === 'fail');
+      failed.forEach(i => i.status = 'queued');
+      processTargets(failed);
+    });
+
+    cancelBtn.addEventListener('click', () => {
+      if (!isProcessing) return;
+      cancelRequested = true;
+      if (activeWorker) {
+        activeWorker.terminate();
+        activeWorker = null;
+      }
+      setStatusBadge('MEMBATALKAN…', 'amber');
+    });
+
+    clearBtn.addEventListener('click', () => {
+      if (isProcessing) return;
+      queue.forEach(revokeItemUrls);
+      queue = [];
+      selectedId = null;
+      progressWrap.classList.add('hidden');
+      setStatusBadge('SIAP', 'slate');
+      renderAll();
+    });
+
+    function revokeItemUrls(item) {
+      if (item.originalUrl) URL.revokeObjectURL(item.originalUrl);
+      if (item.svgUrl) URL.revokeObjectURL(item.svgUrl);
+      if (item.epsUrl) URL.revokeObjectURL(item.epsUrl);
+    }
+
+    zipBtn.addEventListener('click', async () => {
+      const doneItems = queue.filter(i => i.status === 'done');
+      if (!doneItems.length) return;
+
+      zipBtn.disabled = true;
+      const oldText = zipBtn.textContent;
+      zipBtn.textContent = 'Mengemas ZIP…';
+
+      try {
+        const zip = new JSZip();
+        const usedNames = {};
+        const fmt = formatSelect.value;
+
+        for (const item of doneItems) {
+          let base = item.baseName;
+          if (usedNames[base]) {
+            usedNames[base]++;
+            base = `${base}_${usedNames[base]}`;
+          } else {
+            usedNames[base] = 1;
+          }
+
+          if ((fmt === 'both' || fmt === 'svg') && item.svg) {
+            zip.file(`${base}.svg`, item.svg);
+          }
+          if ((fmt === 'both' || fmt === 'eps') && item.eps) {
+            zip.file(`${base}.eps`, item.eps);
+          }
+        }
+
+        const content = await zip.generateAsync({ type: 'blob' });
+        triggerDownload(URL.createObjectURL(content), `VectorBatch_${fmt.toUpperCase()}_${Date.now()}.zip`, true);
+      } finally {
+        zipBtn.textContent = oldText;
+        renderButtons();
+      }
+    });
+
+    downloadSvgBtn.addEventListener('click', () => {
+      const item = queue.find(i => i.id === selectedId);
+      if (item?.svgUrl) triggerDownload(item.svgUrl, `${item.baseName}.svg`, false);
+    });
+
+    downloadEpsBtn.addEventListener('click', () => {
+      const item = queue.find(i => i.id === selectedId);
+      if (item?.epsUrl) triggerDownload(item.epsUrl, `${item.baseName}.eps`, false);
+    });
+
+    function triggerDownload(url, filename, revokeAfter = false) {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      if (revokeAfter) setTimeout(() => URL.revokeObjectURL(url), 5000);
+    }
+
+    // ====== FILTER ======
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentFilter = btn.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          const active = b.dataset.filter === currentFilter;
+          b.className = active
+            ? 'filter-btn px-3 py-1 rounded-lg bg-purple-600 text-white font-medium'
+            : 'filter-btn px-3 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700';
+        });
+        renderActivityList();
+      });
+    });
+
+    // ====== RENDER UI ======
+    function renderAll() {
+      renderStats();
+      renderButtons();
+      renderActivityList();
+      renderPreview();
+    }
+
+    function renderStats() {
+      statTotal.textContent = queue.length;
+      statDone.textContent = queue.filter(i => i.status === 'done').length;
+      statFail.textContent = queue.filter(i => i.status === 'fail').length;
+      statQueue.textContent = queue.filter(i => i.status === 'queued' || i.status === 'processing').length;
+    }
+
+    function renderButtons() {
+      const hasQueued = queue.some(i => i.status === 'queued');
+      const hasFail = queue.some(i => i.status === 'fail');
+      const hasDone = queue.some(i => i.status === 'done');
+
+      startBtn.disabled = isProcessing || !hasQueued;
+      retryBtn.disabled = isProcessing || !hasFail;
+      cancelBtn.disabled = !isProcessing;
+      zipBtn.disabled = isProcessing || !hasDone;
+      clearBtn.disabled = isProcessing || queue.length === 0;
+    }
+
+    function renderActivityList() {
+      const filtered = queue.filter(i => {
+        if (currentFilter === 'done') return i.status === 'done';
+        if (currentFilter === 'fail') return i.status === 'fail';
+        return true;
+      });
+
+      if (!filtered.length) {
+        activityList.innerHTML = `<div class="py-6 text-center text-xs text-slate-500">Tidak ada berkas pada filter ini.</div>`;
+        return;
+      }
+
+      const badges = {
+        queued: '<span class="text-[11px] px-2 py-0.5 rounded bg-amber-950/80 text-amber-300 border border-amber-800/60">Antre</span>',
+        processing: '<span class="text-[11px] px-2 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-700 animate-pulse">Memproses…</span>',
+        done: '<span class="text-[11px] px-2 py-0.5 rounded bg-emerald-950/80 text-emerald-300 border border-emerald-800/60">Selesai</span>',
+        fail: '<span class="text-[11px] px-2 py-0.5 rounded bg-rose-950/80 text-rose-300 border border-rose-800/60">Gagal</span>'
+      };
+
+      activityList.innerHTML = filtered.map(item => {
+        const isSelected = item.id === selectedId;
+        const metaInfo = item.status === 'done'
+          ? `${item.pathCount.toLocaleString('id-ID')} path • SVG ${item.svgKB} KB${item.epsKB ? ` • EPS ${item.epsKB} KB` : ''}`
+          : (item.error || 'Menunggu konversi');
+
+        return `
+          <div data-id="${item.id}" class="activity-row py-2.5 px-2.5 flex items-center justify-between gap-3 cursor-pointer rounded-lg transition ${isSelected ? 'bg-purple-950/40 border border-purple-800/60' : 'hover:bg-slate-800/60'}">
+            <div class="min-w-0">
+              <div class="text-xs font-medium text-slate-200 truncate">${escapeHtml(item.name)}</div>
+              <div class="text-[11px] ${item.status === 'fail' ? 'text-rose-400' : 'text-slate-500'} truncate">${escapeHtml(metaInfo)}</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${badges[item.status]}
+              ${!isProcessing ? `
+                <button data-reconvert="${item.id}" title="Convert ulang dengan pengaturan saat ini" class="reconvert-btn p-1 rounded hover:bg-slate-700 text-slate-400 hover:text-purple-300 transition">↻</button>
+                <button data-remove="${item.id}" title="Hapus dari daftar" class="remove-btn p-1 rounded hover:bg-slate-700 text-slate-400 hover:text-rose-400 transition">✕</button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      activityList.querySelectorAll('.activity-row').forEach(row => {
+        row.addEventListener('click', (e) => {
+          if (e.target.closest('.reconvert-btn') || e.target.closest('.remove-btn')) return;
+          selectedId = row.dataset.id;
+          renderActivityList();
+          renderPreview();
+        });
+      });
+
+      activityList.querySelectorAll('.reconvert-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = queue.find(i => i.id === btn.dataset.reconvert);
+          if (item) {
+            item.status = 'queued';
+            selectedId = item.id;
+            processTargets([item]);
+          }
+        });
+      });
+
+      activityList.querySelectorAll('.remove-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.remove;
+          const idx = queue.findIndex(i => i.id === id);
+          if (idx > -1) {
+            revokeItemUrls(queue[idx]);
+            queue.splice(idx, 1);
+            if (selectedId === id) selectedId = queue[0]?.id || null;
+            renderAll();
+          }
+        });
+      });
+    }
+
+    function renderPreview() {
+      const item = queue.find(i => i.id === selectedId);
+      if (!item) {
+        previewEmpty.classList.remove('hidden');
+        previewCompare.classList.add('hidden');
+        downloadSvgBtn.classList.add('hidden');
+        downloadEpsBtn.classList.add('hidden');
+        previewSubtitle.textContent = 'Geser kursor di atas gambar untuk membandingkan detail asli vs. vektor.';
+        return;
+      }
+
+      previewEmpty.classList.add('hidden');
+      previewCompare.classList.remove('hidden');
+      previewSubtitle.textContent = `Berkas aktif: ${item.name}`;
+
+      origImg.src = item.originalUrl;
+      origMeta.textContent = item.origSize || '';
+
+      if (item.status === 'done' && item.svgUrl) {
+        vecImg.src = item.svgUrl;
+        vecImg.classList.remove('hidden');
+        vecPlaceholder.classList.add('hidden');
+        vecMeta.textContent = `${item.targetSize} • ${item.pathCount.toLocaleString('id-ID')} path`;
+        downloadSvgBtn.classList.remove('hidden');
+        downloadEpsBtn.classList.toggle('hidden', !item.epsUrl);
+      } else {
+        vecImg.classList.add('hidden');
+        vecImg.removeAttribute('src');
+        vecPlaceholder.classList.remove('hidden');
+        vecPlaceholder.textContent = item.status === 'processing'
+          ? 'Sedang mengonversi…'
+          : (item.status === 'fail' ? `Gagal: ${item.error}` : 'Belum dikonversi. Klik "Mulai Convert".');
+        vecMeta.textContent = '';
+        downloadSvgBtn.classList.add('hidden');
+        downloadEpsBtn.classList.add('hidden');
+      }
+    }
+
+    // ====== KACA PEMBESAR SINKRON ======
+    const LENS_SIZE = 150;
+
+    function updateMagnifiers(e, sourceImg) {
+      const rect = sourceImg.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      const zoom = parseFloat(zoomSelect.value) || 4;
+      const x = Math.max(0, Math.min(e.clientX - rect.left, rect.width));
+      const y = Math.max(0, Math.min(e.clientY - rect.top, rect.height));
+      const nx = x / rect.width;
+      const ny = y / rect.height;
+
+      applyLens(origLens, origImg, nx, ny, zoom);
+      if (!vecImg.classList.contains('hidden') && vecImg.src) {
+        applyLens(vecLens, vecImg, nx, ny, zoom);
+      } else {
+        vecLens.style.display = 'none';
+      }
+    }
+
+    function applyLens(lens, imgEl, nx, ny, zoom) {
+      const r = imgEl.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+
+      const cx = nx * r.width;
+      const cy = ny * r.height;
+
+      lens.style.display = 'block';
+      lens.style.left = `${cx - LENS_SIZE / 2}px`;
+      lens.style.top = `${cy - LENS_SIZE / 2}px`;
+      lens.style.backgroundImage = `url("${imgEl.src}")`;
+      lens.style.backgroundSize = `${r.width * zoom}px ${r.height * zoom}px`;
+      lens.style.backgroundPosition = `${-(cx * zoom - LENS_SIZE / 2)}px ${-(cy * zoom - LENS_SIZE / 2)}px`;
+    }
+
+    function hideMagnifiers() {
+      origLens.style.display = 'none';
+      vecLens.style.display = 'none';
+    }
+
+    [origWrap, vecWrap].forEach(wrap => {
+      wrap.addEventListener('mousemove', (e) => {
+        const targetImg = wrap === origWrap ? origImg : vecImg;
+        if (targetImg.classList.contains('hidden') || !targetImg.src) return;
+        updateMagnifiers(e, targetImg);
+      });
+      wrap.addEventListener('mouseleave', hideMagnifiers);
+    });
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+  </script>
+</body>
+</html>
