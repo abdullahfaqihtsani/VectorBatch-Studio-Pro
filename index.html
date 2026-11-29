@@ -433,51 +433,133 @@
       const colorPrecision = parseInt(precisionSlider.value, 10) || 6;
       const cornerThreshold = parseInt(cornerSlider.value, 10) || 60;
 
-      // Opsi A: Jalankan VTracer WASM jika tersedia
-      if (vtracerModule && vtracerModule.ColorImageConverter) {
-        return await runVTracerWasm(canvas, {
-          clustering_mode: preset === 'bw' ? 'binary' : 'color',
-          hierarchical: hierSelect.value,
-          filter_speckle: filterSpeckle,
-          color_precision: colorPrecision,
-          layer_difference: preset === 'photo' ? 16 : 32,
+async function runTraceEngine(canvas, imageData, w, h) {
+  const preset = presetSelect.value;
+  const filterSpeckle = parseInt(speckleSlider.value, 10) || 4;
+  const colorPrecision = parseInt(precisionSlider.value, 10) || 6;
+  const cornerThreshold = parseInt(cornerSlider.value, 10) || 60;
+
+  // Opsi A: VTracer WASM
+  if (vtracerModule && (vtracerModule.ColorImageConverter || vtracerModule.BinaryImageConverter)) {
+    const isBw = preset === 'bw' && vtracerModule.BinaryImageConverter;
+    const params = isBw
+      ? {
           mode: 'spline',
+          filter_speckle: filterSpeckle,
           corner_threshold: cornerThreshold,
           length_threshold: 4.0,
           max_iterations: 10,
           splice_threshold: 45,
           path_precision: 2
-        });
-      }
+        }
+      : {
+          mode: 'spline',
+          hierarchical: hierSelect.value,
+          filter_speckle: filterSpeckle,
+          color_precision: colorPrecision,
+          layer_difference: preset === 'photo' ? 16 : 32,
+          corner_threshold: cornerThreshold,
+          length_threshold: 4.0,
+          max_iterations: 10,
+          splice_threshold: 45,
+          path_precision: 2
+        };
 
-      // Opsi B: Clean-Vector Fallback (ImageTracer + Anti-Gap Stroke Bleed)
-      const numColors = preset === 'bw' ? 2 : (preset === 'photo' ? 40 : Math.min(32, Math.pow(2, Math.min(5, colorPrecision - 1))));
-      const options = {
-        viewbox: true,
-        desc: false,
-        // Stroke tipis 0.6px sewarna isi menutup celah hairline antar warna
-        strokewidth: 0.6,
-        linefilter: true,
-        rightangleenhance: false,
-        numberofcolors: numColors,
-        pathomit: Math.max(2, filterSpeckle * 2),
-        colorquantcycles: 4,
-        ltres: preset === 'poster' ? 0.5 : 1,
-        qtres: preset === 'poster' ? 0.5 : 1,
-        blurradius: preset === 'photo' ? 1 : 0
+    return await runVTracerWasm(canvas, params, isBw);
+  }
+
+  // Opsi B: Clean-Vector Fallback
+  const numColors = preset === 'bw' ? 2 : (preset === 'photo' ? 40 : Math.min(32, Math.pow(2, Math.min(5, colorPrecision - 1))));
+  const options = {
+    viewbox: true,
+    desc: false,
+    strokewidth: 0.6,
+    linefilter: true,
+    rightangleenhance: false,
+    numberofcolors: numColors,
+    pathomit: Math.max(2, filterSpeckle * 2),
+    colorquantcycles: 4,
+    ltres: preset === 'poster' ? 0.5 : 1,
+    qtres: preset === 'poster' ? 0.5 : 1,
+    blurradius: preset === 'photo' ? 1 : 0
+  };
+
+  if (preset === 'bw') {
+    options.colorsampling = 0;
+    options.pal = [
+      { r: 0, g: 0, b: 0, a: 255 },
+      { r: 255, g: 255, b: 255, a: 255 }
+    ];
+  }
+
+  return window.ImageTracer.imagedataToSVG(imageData, options);
+}
+
+function runVTracerWasm(canvas, params, useBinary = false) {
+  return new Promise((resolve, reject) => {
+    const tempSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    tempSvg.id = 'vtracer_temp_svg';
+    tempSvg.setAttribute('width', canvas.width);
+    tempSvg.setAttribute('height', canvas.height);
+    canvas.id = 'vtracer_temp_canvas';
+    tempSvg.style.position = 'fixed';
+    tempSvg.style.left = '-99999px';
+    canvas.style.position = 'fixed';
+    canvas.style.left = '-99999px';
+    document.body.appendChild(canvas);
+    document.body.appendChild(tempSvg);
+
+    const cleanup = (converter) => {
+      try { if (converter && typeof converter.free === 'function') converter.free(); } catch {}
+      canvas.remove();
+      tempSvg.remove();
+    };
+
+    try {
+      const ConverterClass = useBinary
+        ? vtracerModule.BinaryImageConverter
+        : vtracerModule.ColorImageConverter;
+
+      const converter = ConverterClass.new_with_string(JSON.stringify({
+        canvas_id: canvas.id,
+        svg_id: tempSvg.id,
+        ...params
+      }));
+
+      converter.init();
+
+      const tick = () => {
+        if (cancelRequested) {
+          cleanup(converter);
+          return reject(new Error('Dibatalkan'));
+        }
+        try {
+          const done = converter.tick();
+          if (!done) {
+            requestAnimationFrame(tick);
+          } else {
+            const svgOut = new XMLSerializer().serializeToString(tempSvg);
+            cleanup(converter);
+            if (!svgOut.includes('<path')) {
+              return reject(new Error('VTracer selesai tetapi tidak menghasilkan path SVG.'));
+            }
+            resolve(svgOut);
+          }
+        } catch (err) {
+          cleanup(converter);
+          console.error('VTracer tick error:', err);
+          reject(new Error(typeof err === 'string' ? err : (err?.message || 'WASM tick error')));
+        }
       };
 
-      if (preset === 'bw') {
-        options.colorsampling = 0;
-        options.pal = [
-          { r: 0, g: 0, b: 0, a: 255 },
-          { r: 255, g: 255, b: 255, a: 255 }
-        ];
-      }
-
-      return window.ImageTracer.imagedataToSVG(imageData, options);
+      tick();
+    } catch (err) {
+      cleanup(null);
+      console.error('VTracer init error:', err);
+      reject(new Error(typeof err === 'string' ? err : (err?.message || 'WASM init error')));
     }
-
+  });
+}
     // Wrapper standar untuk VTracer WebApp WASM
     function runVTracerWasm(canvas, params) {
       return new Promise((resolve, reject) => {
