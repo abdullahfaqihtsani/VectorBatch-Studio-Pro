@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VectorBatch Studio — VTracer Flat Smooth Edition</title>
+  <title>VectorBatch Studio — VTracer Crisp Anti-Halo Edition</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/imagetracerjs@1.2.6/imagetracer_v1.2.6.min.js"></script>
@@ -51,9 +51,9 @@
       <div>
         <div class="flex items-center gap-2">
           <span class="font-bold tracking-wide text-purple-400">VECTORBATCH VTRACER</span>
-          <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800">FLAT SMOOTH • TANPA SERVER</span>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800">CRISP ANTI-HALO • TANPA SERVER</span>
         </div>
-        <div class="text-xs text-slate-400">Median Edge-Clean Filter • Smooth Spline WASM • SVG + EPS 16 MP</div>
+        <div class="text-xs text-slate-400">Shock Filter Anti-Halo • Smooth Spline WASM • SVG + EPS 16 MP</div>
       </div>
     </div>
 
@@ -94,14 +94,14 @@
 
       <!-- 02 Pengaturan VTracer -->
       <div class="space-y-3 pt-2 border-t border-slate-800">
-        <h2 class="text-xs font-bold uppercase tracking-wider text-purple-300">02 • Pengaturan Clean Vector</h2>
+        <h2 class="text-xs font-bold uppercase tracking-wider text-purple-300">02 • Pengaturan Crisp Vector</h2>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label for="presetSelect" class="block text-xs text-slate-400 mb-1">Preset Vektor</label>
             <select id="presetSelect" class="w-full bg-slate-950 border border-slate-700 focus:border-purple-500 focus:outline-none rounded-lg px-3 py-2 text-sm text-slate-100">
-              <option value="flat" selected>Flat Smooth (Ilustrasi/Stiker)</option>
-              <option value="poster">Ilustrasi / Logo (Detail)</option>
+              <option value="crisp" selected>Crisp Illustration (Anti-Halo)</option>
+              <option value="flat">Flat Solid (Minim Warna)</option>
               <option value="photo">Foto / Gradasi Halus</option>
               <option value="bw">Hitam-Putih / Line Art</option>
             </select>
@@ -111,17 +111,17 @@
             <select id="upscaleSelect" class="w-full bg-slate-950 border border-slate-700 focus:border-purple-500 focus:outline-none rounded-lg px-3 py-2 text-sm text-slate-100">
               <option value="1">1× (Cepat)</option>
               <option value="2" selected>2× Upscale (Optimal)</option>
-              <option value="3">3× Upscale (Tinggi)</option>
+              <option value="3">3× Upscale (Ultra Tajam)</option>
             </select>
           </div>
         </div>
 
-        <!-- Toggle Filter Pembersih Tepi (Median 3x3) -->
-        <label class="flex items-start gap-2.5 bg-purple-950/30 border border-purple-800/60 rounded-lg p-3 cursor-pointer hover:border-purple-600 transition">
-          <input id="medianFilterCheck" type="checkbox" checked class="accent-purple-500 w-4 h-4 rounded mt-0.5 shrink-0" />
+        <!-- Toggle Shock Filter Anti-Halo -->
+        <label class="flex items-start gap-2.5 bg-purple-950/35 border border-purple-700/70 rounded-lg p-3 cursor-pointer hover:border-purple-500 transition">
+          <input id="antiHaloCheck" type="checkbox" checked class="accent-purple-500 w-4 h-4 rounded mt-0.5 shrink-0" />
           <div>
-            <div class="text-xs font-semibold text-purple-200">Filter Pembersih Tepi (Median 3×3)</div>
-            <div class="text-[11px] text-slate-400 leading-snug mt-0.5">Menghapus bintik anti-aliasing di pinggiran warna agar batas bidang solid & mulus tanpa buram.</div>
+            <div class="text-xs font-semibold text-purple-200">Shock Filter Anti-Halo + Smooth Tepi</div>
+            <div class="text-[11px] text-slate-400 leading-snug mt-0.5">Menghapus garis pinggir buram/pink sisa anti-aliasing menjadi batas warna tajam & mulus tanpa menghilangkan bayangan lembut.</div>
           </div>
         </label>
 
@@ -129,9 +129,9 @@
         <div class="bg-slate-950/70 border border-slate-800 rounded-lg p-3">
           <div class="flex justify-between text-xs text-slate-300 mb-1">
             <span class="font-medium">Tingkat Kehalusan Kurva</span>
-            <span id="smoothLabel" class="text-purple-300 font-semibold">Extra Smooth (7)</span>
+            <span id="smoothLabel" class="text-purple-300 font-semibold">Extra Smooth (6)</span>
           </div>
-          <input id="smoothSlider" type="range" min="1" max="10" step="1" value="7" class="w-full accent-purple-500 cursor-pointer" />
+          <input id="smoothSlider" type="range" min="1" max="10" step="1" value="6" class="w-full accent-purple-500 cursor-pointer" />
           <div class="flex justify-between text-[10px] text-slate-500 mt-0.5">
             <span>Tajam / Detail</span>
             <span>Mulus / Minim Node</span>
@@ -177,34 +177,42 @@
           <div class="space-y-3 mt-3 pt-3 border-t border-slate-800">
             <div>
               <div class="flex justify-between text-xs text-slate-400 mb-1">
-                <span>Filter Speckle (Buang Bintik)</span>
-                <span id="speckleLabel" class="text-purple-300 font-medium">8 px</span>
+                <span>Kekuatan Anti-Halo (Shock Passes)</span>
+                <span id="shockLabel" class="text-purple-300 font-medium">3× (Kuat)</span>
               </div>
-              <input id="speckleSlider" type="range" min="0" max="16" step="1" value="8" class="w-full accent-purple-500 cursor-pointer" />
+              <input id="shockSlider" type="range" min="1" max="5" step="1" value="3" class="w-full accent-purple-500 cursor-pointer" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs text-slate-400 mb-1">
+                <span>Filter Speckle (Buang Bintik)</span>
+                <span id="speckleLabel" class="text-purple-300 font-medium">4 px</span>
+              </div>
+              <input id="speckleSlider" type="range" min="0" max="16" step="1" value="4" class="w-full accent-purple-500 cursor-pointer" />
             </div>
 
             <div>
               <div class="flex justify-between text-xs text-slate-400 mb-1">
                 <span>Color Precision (Akurasi Warna)</span>
-                <span id="precisionLabel" class="text-purple-300 font-medium">5</span>
+                <span id="precisionLabel" class="text-purple-300 font-medium">6</span>
               </div>
-              <input id="precisionSlider" type="range" min="2" max="8" step="1" value="5" class="w-full accent-purple-500 cursor-pointer" />
+              <input id="precisionSlider" type="range" min="2" max="8" step="1" value="6" class="w-full accent-purple-500 cursor-pointer" />
             </div>
 
             <div>
               <div class="flex justify-between text-xs text-slate-400 mb-1">
                 <span>Layer Difference (Penyatuan Warna)</span>
-                <span id="layerDiffLabel" class="text-purple-300 font-medium">36</span>
+                <span id="layerDiffLabel" class="text-purple-300 font-medium">16</span>
               </div>
-              <input id="layerDiffSlider" type="range" min="8" max="64" step="4" value="36" class="w-full accent-purple-500 cursor-pointer" />
+              <input id="layerDiffSlider" type="range" min="8" max="64" step="4" value="16" class="w-full accent-purple-500 cursor-pointer" />
             </div>
 
             <div>
               <div class="flex justify-between text-xs text-slate-400 mb-1">
                 <span>Corner Threshold (Sudut Kurva)</span>
-                <span id="cornerLabel" class="text-purple-300 font-medium">100°</span>
+                <span id="cornerLabel" class="text-purple-300 font-medium">80°</span>
               </div>
-              <input id="cornerSlider" type="range" min="20" max="120" step="5" value="100" class="w-full accent-purple-500 cursor-pointer" />
+              <input id="cornerSlider" type="range" min="20" max="120" step="5" value="80" class="w-full accent-purple-500 cursor-pointer" />
             </div>
 
             <label class="flex items-center gap-2 pt-1 cursor-pointer" title="Aktifkan hanya jika PNG transparan memiliki pinggiran halo abu-abu">
@@ -279,7 +287,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
             <h2 class="text-sm font-semibold text-slate-100">Pratinjau & Kaca Pembesar Sinkron</h2>
-            <p id="previewSubtitle" class="text-xs text-slate-400">Geser kursor di atas gambar untuk mengecek kehalusan kurva & kebersihan tepi.</p>
+            <p id="previewSubtitle" class="text-xs text-slate-400">Geser kursor di atas gambar untuk mengecek kebersihan halo & kehalusan tepi.</p>
           </div>
           <div class="flex items-center gap-2">
             <select id="zoomSelect" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-300">
@@ -380,7 +388,7 @@
     const fileInput = document.getElementById('fileInput');
     const presetSelect = document.getElementById('presetSelect');
     const upscaleSelect = document.getElementById('upscaleSelect');
-    const medianFilterCheck = document.getElementById('medianFilterCheck');
+    const antiHaloCheck = document.getElementById('antiHaloCheck');
     const smoothSlider = document.getElementById('smoothSlider');
     const smoothLabel = document.getElementById('smoothLabel');
     const boardSelect = document.getElementById('boardSelect');
@@ -389,6 +397,8 @@
     const alphaCleanCheck = document.getElementById('alphaCleanCheck');
     const removeBgCheck = document.getElementById('removeBgCheck');
 
+    const shockSlider = document.getElementById('shockSlider');
+    const shockLabel = document.getElementById('shockLabel');
     const speckleSlider = document.getElementById('speckleSlider');
     const speckleLabel = document.getElementById('speckleLabel');
     const precisionSlider = document.getElementById('precisionSlider');
@@ -438,32 +448,93 @@
       smoothLabel.textContent = `${tag} (${n})`;
     }
 
-    // Sinkronisasi otomatis nilai parameter saat ganti Preset
+    function updateShockText(val) {
+      const n = parseInt(val, 10);
+      const tag = n <= 1 ? 'Ringan' : (n === 2 ? 'Sedang' : (n === 3 ? 'Kuat' : 'Ekstrem'));
+      shockLabel.textContent = `${n}× (${tag})`;
+    }
+
     presetSelect.addEventListener('change', () => {
       const presets = {
-        flat:   { smooth: 7, speckle: 8, precision: 5, layerDiff: 36, corner: 100, median: true },
-        poster: { smooth: 5, speckle: 5, precision: 6, layerDiff: 24, corner: 75,  median: true },
-        photo:  { smooth: 4, speckle: 4, precision: 6, layerDiff: 12, corner: 60,  median: false },
-        bw:     { smooth: 6, speckle: 6, precision: 2, layerDiff: 32, corner: 85,  median: true }
+        crisp: { smooth: 6, shock: 3, speckle: 4, precision: 6, layerDiff: 16, corner: 80, antiHalo: true },
+        flat:  { smooth: 7, shock: 4, speckle: 6, precision: 5, layerDiff: 28, corner: 95, antiHalo: true },
+        photo: { smooth: 4, shock: 1, speckle: 4, precision: 6, layerDiff: 12, corner: 60, antiHalo: false },
+        bw:    { smooth: 6, shock: 3, speckle: 5, precision: 2, layerDiff: 24, corner: 85, antiHalo: true }
       };
-      const p = presets[presetSelect.value] || presets.flat;
+      const p = presets[presetSelect.value] || presets.crisp;
       smoothSlider.value = p.smooth;       updateSmoothText(p.smooth);
+      shockSlider.value = p.shock;         updateShockText(p.shock);
       speckleSlider.value = p.speckle;     speckleLabel.textContent = `${p.speckle} px`;
       precisionSlider.value = p.precision; precisionLabel.textContent = p.precision;
       layerDiffSlider.value = p.layerDiff; layerDiffLabel.textContent = p.layerDiff;
       cornerSlider.value = p.corner;       cornerLabel.textContent = `${p.corner}°`;
-      medianFilterCheck.checked = p.median;
+      antiHaloCheck.checked = p.antiHalo;
     });
 
     smoothSlider.addEventListener('input', () => updateSmoothText(smoothSlider.value));
+    shockSlider.addEventListener('input', () => updateShockText(shockSlider.value));
     speckleSlider.addEventListener('input', () => { speckleLabel.textContent = `${speckleSlider.value} px`; });
     precisionSlider.addEventListener('input', () => { precisionLabel.textContent = precisionSlider.value; });
     layerDiffSlider.addEventListener('input', () => { layerDiffLabel.textContent = layerDiffSlider.value; });
     cornerSlider.addEventListener('input', () => { cornerLabel.textContent = `${cornerSlider.value}°`; });
 
-    // ====== 3. FILTER PEMBERSIH TEPI (MEDIAN 3×3 ALPHA-SAFE) & PRE-PROCESSING ======
+    // ====== 3. MORPHOLOGICAL SHOCK FILTER (ANTI-HALO) + MEDIAN CONTOUR SMOOTH ======
+    // Mengubah tepi anti-aliasing (misal pink antara merah & putih) menjadi batas tajam 0px
+    // tanpa merusak bidang bayangan halus (seperti abu-abu pada pom-pom topi).
+    function applyShockFilter(imageData, passes = 3) {
+      const w = imageData.width;
+      const h = imageData.height;
+      const data = imageData.data;
+      const total = w * h;
+      const copy = new Uint8ClampedArray(data.length);
+      const lum = new Uint8Array(total);
+
+      for (let pass = 0; pass < passes; pass++) {
+        copy.set(data);
+
+        // Precompute luminance cepat (0..255)
+        for (let p = 0; p < total; p++) {
+          const i = p << 2;
+          lum[p] = (copy[i] * 77 + copy[i + 1] * 150 + copy[i + 2] * 29) >> 8;
+        }
+
+        for (let y = 1; y < h - 1; y++) {
+          const row = y * w;
+          for (let x = 1; x < w - 1; x++) {
+            const p = row + x;
+            const cIdx = p << 2;
+            if (copy[cIdx + 3] < 128) continue;
+
+            const cLum = lum[p];
+            let minL = 255, maxL = 0;
+            let minP = p, maxP = p;
+
+            // 3x3 neighborhood scan
+            for (let dy = -1; dy <= 1; dy++) {
+              const nRow = (y + dy) * w;
+              for (let dx = -1; dx <= 1; dx++) {
+                const np = nRow + x + dx;
+                if (copy[(np << 2) + 3] < 128) continue;
+                const nl = lum[np];
+                if (nl < minL) { minL = nl; minP = np; }
+                if (nl > maxL) { maxL = nl; maxP = np; }
+              }
+            }
+
+            // Hanya jalankan snap pada tepi yang memiliki kontras (> 10), biarkan area datar tetap utuh
+            if (maxL - minL > 10) {
+              const mid = (minL + maxL) >> 1;
+              const targetIdx = (cLum < mid ? minP : maxP) << 2;
+              data[cIdx]     = copy[targetIdx];
+              data[cIdx + 1] = copy[targetIdx + 1];
+              data[cIdx + 2] = copy[targetIdx + 2];
+            }
+          }
+        }
+      }
+    }
+
     function medianOfArray(arr, len) {
-      // Insertion sort in-place super cepat untuk max 9 elemen
       for (let i = 1; i < len; i++) {
         const key = arr[i];
         let j = i - 1;
@@ -527,7 +598,7 @@
       const origW = img.naturalWidth;
       const origH = img.naturalHeight;
       const requestedScale = parseInt(upscaleSelect.value, 10) || 2;
-      const maxDim = requestedScale >= 3 ? 3000 : 2400;
+      const maxDim = requestedScale >= 3 ? 2800 : 2200;
 
       const scale = Math.min(requestedScale, maxDim / Math.max(origW, origH));
       const w = Math.max(1, Math.round(origW * scale));
@@ -543,10 +614,11 @@
 
       const imageData = ctx.getImageData(0, 0, w, h);
 
-      // Jalankan Median 3x3 untuk membuang bintik anti-aliasing tepi tanpa blur
-      if (medianFilterCheck.checked) {
-        const passes = presetSelect.value === 'flat' ? 2 : 1;
-        applyMedianFilter3x3(imageData, passes);
+      // Pipeline Anti-Halo: Shock Filter (hilangkan pinggiran buram/pink) -> Median 3x3 (haluskan kontur)
+      if (antiHaloCheck.checked) {
+        const shockPasses = parseInt(shockSlider.value, 10) || 3;
+        applyShockFilter(imageData, shockPasses);
+        applyMedianFilter3x3(imageData, 1);
       }
 
       const data = imageData.data;
@@ -560,25 +632,24 @@
       return { canvas, imageData, w, h, origW, origH, actualScale: scale };
     }
 
-    // ====== 4. EKSEKUSI TRACING (VTRACER WASM FLAT SMOOTH / FALLBACK) ======
+    // ====== 4. EKSEKUSI TRACING (VTRACER WASM / FALLBACK) ======
     async function runTraceEngine(canvas, imageData, actualScale = 1) {
       const preset = presetSelect.value;
-      const smoothLevel = parseInt(smoothSlider.value, 10) || 7;
-      const filterSpeckle = parseInt(speckleSlider.value, 10) || 8;
-      const colorPrecision = parseInt(precisionSlider.value, 10) || 5;
-      const layerDiff = parseInt(layerDiffSlider.value, 10) || 36;
-      const cornerThreshold = parseInt(cornerSlider.value, 10) || 100;
+      const smoothLevel = parseInt(smoothSlider.value, 10) || 6;
+      const filterSpeckle = parseInt(speckleSlider.value, 10) || 4;
+      const colorPrecision = parseInt(precisionSlider.value, 10) || 6;
+      const layerDiff = parseInt(layerDiffSlider.value, 10) || 16;
+      const cornerThreshold = parseInt(cornerSlider.value, 10) || 80;
 
-      // Opsi A: VTracer WASM
       if (vtracerModule && (vtracerModule.ColorImageConverter || vtracerModule.BinaryImageConverter)) {
         const isBw = preset === 'bw' && Boolean(vtracerModule.BinaryImageConverter);
         const deg2rad = (deg) => (deg * Math.PI) / 180;
 
         const scaledSpeckle = Math.round(filterSpeckle * actualScale);
         const speckleArea = scaledSpeckle * scaledSpeckle;
-        const baseLength = 3.0 + smoothLevel * 0.55;
+        const baseLength = 2.8 + smoothLevel * 0.5;
         const lengthThreshold = Number((baseLength * actualScale).toFixed(2));
-        const spliceDeg = Math.min(105, 45 + smoothLevel * 6);
+        const spliceDeg = Math.min(105, 42 + smoothLevel * 6);
         const colorPrecisionLoss = Math.max(0, 8 - colorPrecision);
 
         const params = isBw
@@ -607,8 +678,8 @@
         return await runVTracerWasm(canvas, params, isBw);
       }
 
-      // Opsi B: Clean-Vector Fallback (ImageTracerJS)
-      const numColors = preset === 'bw' ? 2 : (preset === 'photo' ? 40 : Math.min(24, Math.pow(2, Math.min(5, colorPrecision - 1))));
+      // Fallback ImageTracerJS
+      const numColors = preset === 'bw' ? 2 : (preset === 'photo' ? 40 : Math.min(28, Math.pow(2, Math.min(5, colorPrecision - 1))));
       const options = {
         viewbox: true,
         desc: false,
@@ -616,10 +687,10 @@
         linefilter: true,
         rightangleenhance: false,
         numberofcolors: numColors,
-        pathomit: Math.max(4, filterSpeckle * 2),
+        pathomit: Math.max(3, filterSpeckle * 2),
         colorquantcycles: 4,
-        ltres: preset === 'flat' ? 0.5 : 1,
-        qtres: preset === 'flat' ? 0.5 : 1,
+        ltres: 0.5,
+        qtres: 0.5,
         blurradius: preset === 'photo' ? 1 : 0
       };
 
@@ -1065,7 +1136,7 @@
         item.error = null;
         updateProgress(done, targets.length, `Memproses: ${item.name}`);
         renderAll();
-        await new Promise(r => setTimeout(r, 35));
+        await new Promise(r => setTimeout(r, 40));
 
         try {
           const img = await loadImg(item.originalUrl);
