@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VectorBatch Studio — VTracer Auto-Crop & Anti-Halo</title>
+  <title>VectorBatch Studio — VTracer Auto-Crop Seamless</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/imagetracerjs@1.2.6/imagetracer_v1.2.6.min.js"></script>
@@ -50,10 +50,10 @@
       </div>
       <div>
         <div class="flex items-center gap-2">
-          <span class="font-bold tracking-wide text-purple-400">VECTORBATCH VTRACER V5</span>
-          <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800">AUTO-CROP • ANTI-HALO</span>
+          <span class="font-bold tracking-wide text-purple-400">VECTORBATCH VTRACER V6</span>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800">SEAMLESS AUTO-CROP</span>
         </div>
-        <div class="text-xs text-slate-400">Auto-Crop Fokus Objek • Shock Filter Anti-Halo • SVG + EPS 16 MP</div>
+        <div class="text-xs text-slate-400">Auto-Crop Tanpa Bingkai • Shock Filter Anti-Halo • SVG + EPS 16 MP</div>
       </div>
     </div>
 
@@ -121,7 +121,7 @@
           <input id="autoCropCheck" type="checkbox" checked class="accent-purple-500 w-4 h-4 rounded mt-0.5 shrink-0" />
           <div>
             <div class="text-xs font-semibold text-violet-200">Auto-Crop Fokus Objek Sebelum Upscale</div>
-            <div class="text-[11px] text-slate-400 leading-snug mt-0.5">Memotong ruang kosong di sekeliling objek agar resolusi penuh dipakai untuk detail kurva, lalu mengembalikan posisi tepat di papan 16 MP.</div>
+            <div class="text-[11px] text-slate-400 leading-snug mt-0.5">Memotong ruang kosong di sekeliling objek agar resolusi penuh dipakai untuk detail kurva, lalu mengembalikan posisi tepat di papan 16 MP tanpa garis bingkai.</div>
           </div>
         </label>
 
@@ -529,7 +529,6 @@
             Math.round((corners[0][2] + corners[1][2] + corners[2][2] + corners[3][2]) / 4)
           ];
         } else {
-          // Tidak ada latar belakang seragam, tidak perlu crop
           return { cropped: false, cropX: 0, cropY: 0, cropW: w, cropH: h, bgRgb: null, isTransparentBg: false };
         }
       }
@@ -563,7 +562,7 @@
 
       const rawW = maxX - minX + 1;
       const rawH = maxY - minY + 1;
-      const pad = Math.max(6, Math.round(Math.max(rawW, rawH) * 0.025));
+      const pad = Math.max(8, Math.round(Math.max(rawW, rawH) * 0.03));
 
       const cropX = Math.max(0, minX - pad);
       const cropY = Math.max(0, minY - pad);
@@ -572,7 +571,6 @@
       const cropW = cropEndX - cropX;
       const cropH = cropEndY - cropY;
 
-      // Hanya aktifkan crop jika memang menghemat ruang kosong (>= 15% area)
       const areaRatio = (cropW * cropH) / (w * h);
       if (areaRatio > 0.85 || cropW < 16 || cropH < 16) {
         return { cropped: false, cropX: 0, cropY: 0, cropW: w, cropH: h, bgRgb, isTransparentBg };
@@ -703,7 +701,6 @@
       const requestedScale = parseInt(upscaleSelect.value, 10) || 2;
       const maxDim = requestedScale >= 3 ? 2800 : 2200;
 
-      // Jika Auto-Crop aktif pada objek kecil, beri dorongan resolusi hingga max 4× agar kurva jauh lebih halus
       let desiredScale = requestedScale;
       if (bounds.cropped && requestedScale >= 2) {
         const targetObjDim = requestedScale >= 3 ? 2400 : 1800;
@@ -721,8 +718,6 @@
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
-
-      // Gambar hanya area objek (crop) pada resolusi tinggi
       ctx.drawImage(img, bounds.cropX, bounds.cropY, bounds.cropW, bounds.cropH, 0, 0, w, h);
 
       const imageData = ctx.getImageData(0, 0, w, h);
@@ -742,7 +737,6 @@
 
       ctx.putImageData(imageData, 0, 0);
 
-      // Hitung ruang koordinat penuh agar posisi objek tetap presisi di kanvas 16 MP & kaca pembesar sinkron
       const fullTraceW = origW * scale;
       const fullTraceH = origH * scale;
       const offsetX = bounds.cropX * scale;
@@ -810,7 +804,6 @@
         return await runVTracerWasm(canvas, params, isBw);
       }
 
-      // Fallback ImageTracerJS
       const numColors = preset === 'bw' ? 2 : (preset === 'photo' ? 40 : Math.min(28, Math.pow(2, Math.min(5, colorPrecision - 1))));
       const options = {
         viewbox: true,
@@ -907,7 +900,7 @@
       });
     }
 
-    // ====== 6. PARSER DOM SVG BERSIH & KONVERSI EPS STANDAR ======
+    // ====== 6. PARSER DOM SVG BERSIH, PEMBUANG BINGKAI AUTO-CROP & KONVERSI EPS ======
     function parseColorToRgb255(colorStr) {
       if (!colorStr) return null;
       const s = colorStr.trim().toLowerCase();
@@ -946,8 +939,76 @@
       return [parseFloat(m[1]) || 0, m[2] !== undefined ? (parseFloat(m[2]) || 0) : 0];
     }
 
+    // Hitung bounding box akurat dari path SVG (dalam koordinat kanvas hasil crop)
+    function getPathBBox(d, tx0, ty0) {
+      const tokenRegex = /([MmLlHhVvCcSsQqZz])|([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/g;
+      const tokens = [];
+      let m;
+      while ((m = tokenRegex.exec(d)) !== null) {
+        tokens.push(m[1] ? { type: 'cmd', val: m[1] } : { type: 'num', val: parseFloat(m[2]) });
+      }
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      const addPt = (x, y) => {
+        const px = x + tx0, py = y + ty0;
+        if (px < minX) minX = px;
+        if (px > maxX) maxX = px;
+        if (py < minY) minY = py;
+        if (py > maxY) maxY = py;
+      };
+      const hasNums = (idx, cnt) => {
+        if (idx + cnt > tokens.length) return false;
+        for (let k = 0; k < cnt; k++) if (tokens[idx + k].type !== 'num') return false;
+        return true;
+      };
+
+      let i = 0, cmd = null, cx = 0, cy = 0, sx = 0, sy = 0;
+      while (i < tokens.length) {
+        if (tokens[i].type === 'cmd') cmd = tokens[i++].val;
+        else if (!cmd) { i++; continue; }
+
+        if (cmd === 'M' || cmd === 'm') {
+          if (!hasNums(i, 2)) { cmd = null; continue; }
+          cx = cmd === 'm' ? cx + tokens[i++].val : tokens[i++].val;
+          cy = cmd === 'm' ? cy + tokens[i++].val : tokens[i++].val;
+          sx = cx; sy = cy; addPt(cx, cy);
+          cmd = cmd === 'm' ? 'l' : 'L';
+        } else if (cmd === 'L' || cmd === 'l') {
+          if (!hasNums(i, 2)) { cmd = null; continue; }
+          cx = cmd === 'l' ? cx + tokens[i++].val : tokens[i++].val;
+          cy = cmd === 'l' ? cy + tokens[i++].val : tokens[i++].val;
+          addPt(cx, cy);
+        } else if (cmd === 'H' || cmd === 'h') {
+          if (!hasNums(i, 1)) { cmd = null; continue; }
+          cx = cmd === 'h' ? cx + tokens[i++].val : tokens[i++].val;
+          addPt(cx, cy);
+        } else if (cmd === 'V' || cmd === 'v') {
+          if (!hasNums(i, 1)) { cmd = null; continue; }
+          cy = cmd === 'v' ? cy + tokens[i++].val : tokens[i++].val;
+          addPt(cx, cy);
+        } else if (cmd === 'C' || cmd === 'c') {
+          if (!hasNums(i, 6)) { cmd = null; continue; }
+          const rel = cmd === 'c';
+          const x1 = (rel ? cx : 0) + tokens[i++].val, y1 = (rel ? cy : 0) + tokens[i++].val;
+          const x2 = (rel ? cx : 0) + tokens[i++].val, y2 = (rel ? cy : 0) + tokens[i++].val;
+          cx = (rel ? cx : 0) + tokens[i++].val; cy = (rel ? cy : 0) + tokens[i++].val;
+          addPt(x1, y1); addPt(x2, y2); addPt(cx, cy);
+        } else if (cmd === 'S' || cmd === 's' || cmd === 'Q' || cmd === 'q') {
+          if (!hasNums(i, 4)) { cmd = null; continue; }
+          const rel = cmd === 's' || cmd === 'q';
+          const x1 = (rel ? cx : 0) + tokens[i++].val, y1 = (rel ? cy : 0) + tokens[i++].val;
+          cx = (rel ? cx : 0) + tokens[i++].val; cy = (rel ? cy : 0) + tokens[i++].val;
+          addPt(x1, y1); addPt(cx, cy);
+        } else if (cmd === 'Z' || cmd === 'z') {
+          cx = sx; cy = sy; cmd = null;
+        } else {
+          cmd = null;
+        }
+      }
+      return { minX, minY, maxX, maxY };
+    }
+
     function finalizeSvg(rawSvg, prep) {
-      const { origW, origH, fullTraceW, fullTraceH, offsetX, offsetY, bounds } = prep;
+      const { w, h, origW, origH, fullTraceW, fullTraceH, offsetX, offsetY, bounds } = prep;
       let targetW = origW;
       let targetH = origH;
       const board = boardSelect.value;
@@ -964,8 +1025,7 @@
       const pathEls = Array.from(doc.querySelectorAll('path'));
       const validPaths = [];
 
-      // Jika Auto-Crop aktif pada gambar berlatar solid dan Hapus BG Putih tidak dicentang,
-      // tambahkan 1 bidang latar belakang penuh yang rapi di layer terbawah.
+      // Tambahkan 1 bidang latar belakang penuh yang rapi di layer terbawah jika Auto-Crop aktif & BG tidak dihapus
       if (bounds.cropped && bounds.bgRgb && !removeBgCheck.checked) {
         const bgHex = rgbToHex(bounds.bgRgb[0], bounds.bgRgb[1], bounds.bgRgb[2]);
         validPaths.push({
@@ -976,6 +1036,11 @@
           ty: 0
         });
       }
+
+      const hasPadLeft   = bounds.cropped && bounds.cropX > 0;
+      const hasPadTop    = bounds.cropped && bounds.cropY > 0;
+      const hasPadRight  = bounds.cropped && (bounds.cropX + bounds.cropW < origW);
+      const hasPadBottom = bounds.cropped && (bounds.cropY + bounds.cropH < origH);
 
       for (const el of pathEls) {
         const opAttr = el.getAttribute('opacity') || el.getAttribute('fill-opacity') || el.style?.opacity;
@@ -991,6 +1056,31 @@
         if (!d || !d.trim()) continue;
 
         const [tx0, ty0] = parseTranslate(el.getAttribute('transform'));
+
+        // FIX BINGKAI AUTO-CROP:
+        // Buang path latar belakang hasil VTracer yang menyentuh tepi luar area crop
+        // (sementara warna putih/terang di dalam objek tetap aman 100%).
+        if (bounds.cropped && bounds.bgRgb) {
+          const isBgLike =
+            Math.abs(rgb[0] - bounds.bgRgb[0]) <= 28 &&
+            Math.abs(rgb[1] - bounds.bgRgb[1]) <= 28 &&
+            Math.abs(rgb[2] - bounds.bgRgb[2]) <= 28;
+
+          if (isBgLike) {
+            const box = getPathBBox(d, tx0, ty0);
+            const touchesPaddedBorder =
+              (hasPadLeft   && box.minX <= 4) ||
+              (hasPadTop    && box.minY <= 4) ||
+              (hasPadRight  && box.maxX >= w - 4) ||
+              (hasPadBottom && box.maxY >= h - 4);
+            const isFullCropRect =
+              (box.maxX - box.minX) >= w * 0.92 &&
+              (box.maxY - box.minY) >= h * 0.92;
+
+            if (touchesPaddedBorder || isFullCropRect) continue;
+          }
+        }
+
         const tx = Number((tx0 + offsetX).toFixed(2));
         const ty = Number((ty0 + offsetY).toFixed(2));
         const hex = rgbToHex(rgb[0], rgb[1], rgb[2]);
