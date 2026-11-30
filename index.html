@@ -690,6 +690,45 @@
       }
     }
 
+    function clearOuterBackground(imageData, bgRgb, tol = 28) {
+      const w = imageData.width;
+      const h = imageData.height;
+      const data = imageData.data;
+      const visited = new Uint8Array(w * h);
+      const stack = [];
+
+      const matchesBg = (idx) =>
+        data[idx + 3] < 20 || (
+          Math.abs(data[idx] - bgRgb[0]) <= tol &&
+          Math.abs(data[idx + 1] - bgRgb[1]) <= tol &&
+          Math.abs(data[idx + 2] - bgRgb[2]) <= tol
+        );
+
+      const pushIfBg = (x, y) => {
+        const p = y * w + x;
+        if (visited[p]) return;
+        if (matchesBg(p << 2)) {
+          visited[p] = 1;
+          stack.push(p);
+        }
+      };
+
+      // Mulai dari 4 sisi tepi kanvas hasil crop
+      for (let x = 0; x < w; x++) { pushIfBg(x, 0); pushIfBg(x, h - 1); }
+      for (let y = 0; y < h; y++) { pushIfBg(0, y); pushIfBg(w - 1, y); }
+
+      while (stack.length) {
+        const p = stack.pop();
+        data[(p << 2) + 3] = 0; // Buat transparan
+        const x = p % w;
+        const y = (p - x) / w;
+        if (x > 0) pushIfBg(x - 1, y);
+        if (x < w - 1) pushIfBg(x + 1, y);
+        if (y > 0) pushIfBg(x, y - 1);
+        if (y < h - 1) pushIfBg(x, y + 1);
+      }
+    }
+    
     function preprocessCanvas(img) {
       const origW = img.naturalWidth;
       const origH = img.naturalHeight;
@@ -735,6 +774,10 @@
         }
       }
 
+      if (bounds.cropped && bounds.bgRgb) {
+        clearOuterBackground(imageData, bounds.bgRgb, 28);
+      }
+      
       ctx.putImageData(imageData, 0, 0);
 
       const fullTraceW = origW * scale;
